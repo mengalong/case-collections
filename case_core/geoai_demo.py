@@ -1,159 +1,262 @@
 from __future__ import annotations
 
+import json
+from time import perf_counter
+
+import cv2
+import folium
 import numpy as np
 import pandas as pd
 import streamlit as st
 from PIL import Image, ImageDraw
+from rasterio.errors import RasterioError
+from shapely.geometry import mapping
 
-from .image_ops import connected_components, edge_mask, rgb_to_gray, sobel_magnitude
+from .image_ops import rgb_to_gray, sobel_magnitude
+from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import CLASS_COLORS, CLASS_NAMES, build_scene
+from .segmentation import (
+    OEM_BUILDING, OEM_COLORS, OEM_NAMES, WGS84, boundary_f1, building_features, confusion,
+    predict_oem, read_oem_image, read_oem_labels, scores, train_oem,
+)
 
 
-def _colorize_labels(labels: np.ndarray) -> Image.Image:
-    canvas = np.zeros((*labels.shape, 3), dtype=np.uint8)
-    for index, name in enumerate(CLASS_NAMES):
-        canvas[labels == index] = CLASS_COLORS[name]
-    return Image.fromarray(canvas)
+def _signature(paths):
+    return tuple((path.stat().st_size, path.stat().st_mtime_ns) for path in paths)
 
 
-def _overlay(image: np.ndarray, labels: np.ndarray, alpha: float) -> Image.Image:
-    colored = np.asarray(_colorize_labels(labels)).astype(float)
-    base = image.astype(float)
-    return Image.fromarray(np.clip(base * (1 - alpha) + colored * alpha, 0, 255).astype(np.uint8))
+@st.cache_data(show_spinner=False)
+def _raster(path, signature):
+    return read_oem_image(path)
 
 
-def _building_vectors(mask: np.ndarray, resolution_m: float, minimum_pixels: int) -> pd.DataFrame:
-    rows: list[dict] = []
-    for index, component in enumerate(connected_components(mask), start=1):
-        if len(component) < minimum_pixels:
-            continue
-        ys, xs = component[:, 0], component[:, 1]
-        rows.append(
-            {
-                "建筑物": f"B-{index:02d}",
-                "像素数": len(component),
-                "面积（平方米）": round(len(component) * resolution_m**2, 1),
-                "外接框": f"({xs.min()}, {ys.min()})–({xs.max()}, {ys.max()})",
-            }
-        )
-    return pd.DataFrame(rows)
+@st.cache_resource(show_spinner="正在用训练瓦片拟合随机森林…")
+def _oem_model(root, signature):
+    return train_oem(root, TRAIN_TILES)
 
 
-def _render_building_contours(image: np.ndarray, mask: np.ndarray) -> Image.Image:
-    result = Image.fromarray(image).convert("RGB")
-    draw = ImageDraw.Draw(result)
-    for component in connected_components(mask):
-        if len(component) < 30:
-            continue
-        ys, xs = component[:, 0], component[:, 1]
-        box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
-        draw.rectangle(box, outline=(255, 235, 80), width=2)
-    return result
+@st.cache_data(show_spinner="正在从 RGB 影像推理…")
+def _prediction(root, tile_id, image_signature, training_signature):
+    image_path, _ = tile_files(root, tile_id)
+    raster = _raster(image_path, image_signature)
+    model = _oem_model(root, training_signature)
+    start = perf_counter()
+    prediction, confidence = predict_oem(model, raster)
+    return prediction, confidence, perf_counter() - start
 
 
 def render_geoai_case(case) -> None:
-    st.markdown(f"<span class='eyebrow'>CASE / {case.case_id.upper()}</span>", unsafe_allow_html=True)
-    st.title("GeoAI 遥感智能解译实验平台")
-    st.caption("通过一张可复现的遥感场景，完整观察 V1.0 技术原理与 V2.0 智能解译流程。")
-    scene = build_scene()
+    st.title(case.name + "实验平台")
+    tiles = [tile for tile in VALIDATION_TILES if tile_files(DATA_DIR, tile)[0].is_file()]
+    source = st.selectbox("影像样本", [*tiles, "合成教学样本"], key="geoai-source")
+    version = st.radio("实验版本", ["V1.0 · 技术原理", "V2.0 · 智能解译"], horizontal=True)
+    try:
+        if source in tiles:
+            image_path, label_path = tile_files(DATA_DIR, source)
+            signature = _signature((image_path,))
+            raster = _raster(image_path, signature)
+            st.caption("OpenEarthMap · 巴黎 · 验证瓦片")
+            if version.startswith("V1"):
+                render_v1(raster.image, raster)
+                return
+            training_paths = [path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)]
+            if not all(path.is_file() for path in training_paths):
+                st.info("请先在项目目录运行 `conda run -n case python -m scripts.oem`，准备训练瓦片。")
+                return
+            prediction, confidence, elapsed = _prediction(DATA_DIR, source, signature, _signature(training_paths))
+            reference = read_oem_labels(label_path, raster) if label_path.is_file() else None
+            st.caption(f"随机森林用 {len(TRAIN_TILES)} 张训练瓦片拟合。当前瓦片的预测仅使用 RGB，单瓦片推理 {elapsed:.2f} 秒。")
+            render_v2(raster.image, prediction, reference, OEM_NAMES, OEM_COLORS, OEM_BUILDING,
+                      raster=raster, confidence=confidence, source=source)
+            return
 
-    tab_v1, tab_v2 = st.tabs(["V1.0 · 技术原理", "V2.0 · AI 智能解译"])
-    with tab_v1:
-        render_v1(scene)
-    with tab_v2:
-        render_v2(scene)
+        st.caption("合成教学样本 · 固定随机种子")
+        if not tiles:
+            st.info("运行 `conda run -n case python -m scripts.oem` 下载真实影像，刷新后可在上方选择巴黎验证瓦片。")
+        scene = build_scene()
+        if version.startswith("V1"):
+            render_v1(scene.image, resolution_m=scene.resolution_m)
+        else:
+            st.caption("该样本使用颜色规则做演示。真实影像实验使用已训练的随机森林。")
+            render_v2(scene.image, _infer_labels(scene.image), scene.labels, CLASS_NAMES,
+                      [CLASS_COLORS[name] for name in CLASS_NAMES], 1, resolution_m=scene.resolution_m)
+    except (OSError, RasterioError, ValueError) as error:
+        st.error(f"读取或处理实验数据失败：{error}")
 
 
-def render_v1(scene) -> None:
+def render_v1(image, raster=None, resolution_m=None):
     st.subheader("从 RGB 像素到边缘")
-    threshold = st.slider("边缘阈值", 5, 120, 28, 1, help="提高阈值会过滤更多细小纹理。")
-    gray = rgb_to_gray(scene.image)
-    gradient = sobel_magnitude(gray)
-    edges = edge_mask(gray, threshold)
-    left, middle, right = st.columns(3)
-    left.image(scene.image, caption="原始 RGB 影像", use_container_width=True)
-    middle.image(gray, caption="灰度影像", use_container_width=True, clamp=True)
-    right.image(edges, caption=f"Sobel 边缘 · 阈值 {threshold}", use_container_width=True, clamp=True)
+    gray = rgb_to_gray(image)
+    height, width = gray.shape
+    with st.expander("影像信息", expanded=True):
+        st.write(f"{width} × {height} 像素 · R / G / B · {image.dtype}")
+        if raster is not None and raster.crs is not None:
+            st.write(f"坐标参考系：{raster.crs}　｜　覆盖范围：{tuple(round(v, 7) for v in raster.bounds)}")
+            across, down, _ = raster.pixel_size()
+            st.caption(f"中心像素估算分辨率 {across:.3f} × {down:.3f} 米")
+        elif resolution_m is not None:
+            st.caption(f"合成比例尺 {resolution_m} 米/像素")
+    band = st.selectbox("显示波段", ["RGB", "R", "G", "B"])
+    threshold = st.slider("Canny 低阈值（高阈值为两倍）", 5, 120, 35)
+    raw, grayscale, gradient, edges = st.columns(4)
+    raw.image(image if band == "RGB" else image[..., "RGB".index(band)], caption=band)
+    grayscale.image(gray, caption="加权灰度")
+    gradient.image(sobel_magnitude(gray), caption="Sobel 梯度强度")
+    edges.image(cv2.Canny(gray, threshold, 2 * threshold), caption="Canny 边缘")
 
-    y, x = st.slider("查看像素位置", 0, scene.image.shape[0] - 1, (128, 128))
-    pixel = scene.image[y, x]
-    st.markdown("#### 像素检查器")
-    metric_cols = st.columns(5)
-    metric_cols[0].metric("行", y)
-    metric_cols[1].metric("列", x)
-    metric_cols[2].metric("R", int(pixel[0]))
-    metric_cols[3].metric("G", int(pixel[1]))
-    metric_cols[4].metric("B", int(pixel[2]))
-    st.code(
-        f"Gray = 0.299 × {pixel[0]} + 0.587 × {pixel[1]} + 0.114 × {pixel[2]} = {gray[y, x]}",
-        language="text",
-    )
-    st.caption(f"当前像素梯度强度为 {gradient[y, x]}。影像分辨率为 {scene.resolution_m} 米/像素。")
+    st.markdown("#### 像素与卷积")
+    inputs = st.columns(3)
+    row = int(inputs[0].number_input("行", 0, height - 1, height // 2, key=f"pixel-row-{height}"))
+    col = int(inputs[1].number_input("列", 0, width - 1, width // 2, key=f"pixel-col-{width}"))
+    window = inputs[2].selectbox("邻域大小", [3, 5, 9], format_func=lambda value: f"{value} × {value}")
+    red, green, blue = map(int, image[row, col])
+    st.code(f"Gray = 0.299 × {red} + 0.587 × {green} + 0.114 × {blue} ≈ {gray[row, col]}", language="text")
+    lonlat = raster.lonlat(row, col) if raster else None
+    if lonlat:
+        st.caption(f"像素中心经纬度 {lonlat[0]:.7f}°, {lonlat[1]:.7f}°")
+    channel = st.selectbox("邻域数值", ["灰度", "R", "G", "B"])
+    values = gray if channel == "灰度" else image[..., "RGB".index(channel)]
+    radius = window // 2
+    padded = np.pad(values, radius, mode="edge")
+    view = padded[row:row + window, col:col + window]
+    st.dataframe(pd.DataFrame(view, index=range(row - radius, row + radius + 1),
+                              columns=range(col - radius, col + radius + 1)))
+    gray_padded = np.pad(gray.astype(int), 1, mode="edge")
+    neighborhood = gray_padded[row:row + 3, col:col + 3]
+    kernel = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])
+    dx, dy = int((neighborhood * kernel).sum()), int((neighborhood * kernel.T).sum())
+    st.caption(f"取中心 3×3 灰度值计算 Sobel：Gx = {dx}，Gy = {dy}，梯度强度 = {np.hypot(dx, dy):.1f}。越界邻域复制最近的边缘像素。")
+    with st.expander("查看 Sobel 核与逐项乘积"):
+        left, right = st.columns(2)
+        for column, name, weights in ((left, "Gx", kernel), (right, "Gy", kernel.T)):
+            with column:
+                st.write(name)
+                st.code(f"{weights}\n\n逐项乘积\n{neighborhood * weights}", language="text")
 
 
-def render_v2(scene) -> None:
+def _feature_collection(features, geographic):
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": properties, "geometry": mapping(world if geographic else pixel)}
+            for pixel, world, properties in features
+        ],
+    }
+
+
+def _draw_outlines(image, layers):
+    result = Image.fromarray(image)
+    draw = ImageDraw.Draw(result)
+    for features, color in layers:
+        for pixel, _, _ in features:
+            polygons = pixel.geoms if pixel.geom_type == "MultiPolygon" else [pixel]
+            for polygon in polygons:
+                for ring in (polygon.exterior, *polygon.interiors):
+                    draw.line(list(ring.coords), fill=color, width=2)
+    return result
+
+
+def _map(image, raster, predicted, reference):
+    west, south, east, north = raster.bounds
+    bounds = [[south, west], [north, east]]
+    map_view = folium.Map(tiles=None, control_scale=True, zoom_snap=0.25)
+    folium.raster_layers.ImageOverlay(image, bounds=bounds, name="原始影像").add_to(map_view)
+    for layer, name, color in ((predicted, "预测建筑", "#ef4444"), (reference, "参考建筑", "#4ade80")):
+        if layer:
+            folium.GeoJson(_feature_collection(layer, True), name=name,
+                           style_function=lambda _, color=color: {"color": color, "weight": 2, "fillOpacity": 0.06},
+                           tooltip=folium.GeoJsonTooltip(fields=["id", "area_m2", "perimeter_m"],
+                                                          aliases=["编号", "面积（m²）", "周长（m）"])).add_to(map_view)
+    map_view.fit_bounds(bounds)
+    folium.LayerControl(collapsed=False).add_to(map_view)
+    st.iframe(map_view.get_root().render(), height=520)
+
+
+def _format_score(value):
+    return f"{value:.2%}" if value is not None and np.isfinite(value) else "—"
+
+
+def render_v2(image, labels, reference, names, colors, building_id, *, raster=None,
+              confidence=None, source="synthetic", resolution_m=None):
     st.subheader("从地物分类到建筑物轮廓")
-    st.info("演示模型使用可解释的颜色原型完成推理，便于观察完整数据链路。替换为真实模型时，输入输出接口保持一致。")
-    alpha = st.slider("分类图叠加透明度", 0.1, 0.9, 0.45, 0.05)
-    minimum_pixels = st.slider("最小建筑物面积（像素）", 20, 500, 80, 10)
-    labels = _infer_labels(scene.image)
-    building_mask = labels == 1
-    vectors = _building_vectors(building_mask, scene.resolution_m, minimum_pixels)
-    left, middle, right = st.columns(3)
-    left.image(scene.image, caption="原始影像", use_container_width=True)
-    middle.image(_colorize_labels(labels), caption="AI 地物分类图", use_container_width=True)
-    right.image(_overlay(scene.image, labels, alpha), caption="分类结果叠加", use_container_width=True)
+    valid = raster.valid if raster is not None else np.ones(labels.shape, dtype=bool)
+    palette = np.asarray(colors, dtype=np.uint8)
+    colored = palette[labels]
+    alpha = st.slider("分类叠加透明度", 0.0, 1.0, 0.45, 0.05)
+    overlay = (image * (1 - alpha) + colored * alpha).astype(np.uint8)
+    original, classified, blended = st.columns(3)
+    original.image(image, caption="原始影像")
+    classified.image(colored, caption="地物分类")
+    blended.image(np.where(valid[..., None], overlay, image), caption="分类叠加")
+    st.markdown(" · ".join(f'<span style="color:rgb{tuple(rgb)}">■</span> {name}' for name, rgb in zip(names, colors)),
+                unsafe_allow_html=True)
 
-    st.markdown("#### 建筑物提取与矢量化")
-    contour_left, contour_right = st.columns([1.2, 1])
-    contour_left.image(_render_building_contours(scene.image, building_mask), caption="建筑物轮廓渲染", use_container_width=True)
-    with contour_right:
-        st.dataframe(vectors, use_container_width=True, hide_index=True)
-        if not vectors.empty:
-            st.metric("建筑物数量", len(vectors))
-            st.metric("建筑物总面积", f"{vectors['面积（平方米）'].sum():,.1f} m²")
+    known = valid & (reference != 0) if raster is not None and reference is not None else valid
+    if reference is not None:
+        comparison = st.columns(3 if confidence is not None else 2)
+        comparison[0].image(palette[reference], caption="人工标注" if raster else "合成参考")
+        differences = (image * 0.35).astype(np.uint8)
+        incorrect = known & (labels != reference)
+        differences[incorrect] = (251, 191, 36)
+        differences[incorrect & (reference == building_id)] = (192, 132, 252)
+        comparison[1].image(differences, caption="错分（黄）· 漏分建筑（紫）")
+        if confidence is not None:
+            heat = cv2.applyColorMap((confidence * 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
+            comparison[2].image(heat[..., ::-1], caption="最高类别概率（深色低、亮色高）")
 
-    counts = pd.Series(labels.ravel()).value_counts().sort_index()
-    statistics = pd.DataFrame(
-        {
-            "地物类型": [CLASS_NAMES[index] for index in counts.index],
-            "像素数量": counts.values,
-            "面积（平方米）": [round(value * scene.resolution_m**2, 1) for value in counts.values],
-            "面积占比": [f"{value / labels.size:.1%}" for value in counts.values],
-        }
-    )
-    st.markdown("#### 地物统计")
-    st.dataframe(statistics, use_container_width=True, hide_index=True)
-    st.download_button(
-        "下载建筑物 GeoJSON（演示）",
-        data=_geojson(vectors).encode("utf-8"),
-        file_name="geoai_buildings_demo.geojson",
-        mime="application/geo+json",
-    )
+    st.markdown("#### 建筑轮廓")
+    controls = st.columns(2)
+    minimum = controls[0].slider("最小连通区域（像素）", 1, 500, 60)
+    tolerance = controls[1].slider("轮廓简化容差（像素）", 0.0, 4.0, 0.7, 0.1)
+    size = raster.pixel_size() if raster is not None else None
+    pixel_area = size[2] if size else resolution_m**2 if resolution_m else None
+    predicted = building_features((labels == building_id) & valid, minimum, tolerance, raster, pixel_area)
+    refs = building_features((reference == building_id) & valid, minimum, tolerance, raster, pixel_area) if reference is not None else []
+    show_ref = st.checkbox("显示参考建筑轮廓", value=True) if reference is not None else False
+    outlines, details = st.columns([1.2, 1])
+    outlines.image(_draw_outlines(image, [(predicted, (255, 65, 65)), (refs if show_ref else [], (80, 235, 133))]),
+                   caption="预测轮廓（红）· 参考轮廓（绿）")
+    details.metric("预测建筑连通区域", len(predicted))
+    if predicted:
+        details.dataframe(pd.DataFrame([properties for _, _, properties in predicted]).rename(columns={
+            "id": "编号", "pixels": "像素数", "area_m2": "面积（m²）", "perimeter_m": "周长（m）",
+        }), hide_index=True)
+    geographic = raster is not None and raster.crs is not None
+    collection = _feature_collection(predicted, geographic)
+    if not geographic:
+        collection["coordinate_space"] = "image_pixels_xy_origin_top_left"
+    suffix = "geojson" if geographic else "json"
+    details.download_button("下载 WGS84 GeoJSON" if geographic else "下载像素轮廓 JSON",
+                            json.dumps(collection, allow_nan=False), file_name=f"{source}_buildings.{suffix}",
+                            mime="application/geo+json" if geographic else "application/json")
+    if geographic and raster.crs == WGS84 and not (raster.transform.b or raster.transform.d):
+        if st.checkbox("打开 GIS 图层地图"):
+            _map(image, raster, predicted, refs if show_ref else [])
+
+    st.markdown("#### 地物统计与像素精度")
+    counts = np.bincount(labels[valid], minlength=len(names))
+    rows = pd.DataFrame({"地物": names, "预测像素": counts})
+    if pixel_area is not None:
+        rows["估算面积（m²）"] = (counts * pixel_area).round(1)
+    if counts.sum():
+        rows["占比"] = [_format_score(value / counts.sum()) for value in counts]
+    if reference is not None:
+        ignore = 0 if raster is not None else None
+        result = scores(confusion(labels, reference, valid, len(names), ignore), building_id, ignore)
+        rows["IoU"] = [_format_score(value) for value in result["iou"]]
+        for column, (title, value) in zip(st.columns(7), (
+            ("像素准确率", result["accuracy"]), ("mIoU", result["miou"]), ("建筑 IoU", result["iou"][building_id]),
+            ("建筑 Precision", result["precision"]), ("建筑 Recall", result["recall"]), ("建筑 F1", result["f1"]),
+            ("边界 F1", boundary_f1(labels == building_id, reference == building_id, known)),
+        )):
+            column.metric(title, _format_score(value))
+        st.caption(f"当前瓦片有 {result['pixels']:,} 个像素参与评估。真实影像的未标注像素不计入。指标基于矢量化前的预测掩膜，边界 F1 的匹配距离为 2 像素。")
+    st.dataframe(rows[(rows["预测像素"] > 0) | (rows.get("IoU", "—") != "—")], hide_index=True)
 
 
-def _geojson(vectors: pd.DataFrame) -> str:
-    features = []
-    for _, row in vectors.iterrows():
-        x1, y1 = [int(value) for value in row["外接框"].split("–")[0].strip("()").split(", ")]
-        x2, y2 = [int(value) for value in row["外接框"].split("–")[1].strip("()").split(", ")]
-        features.append(
-            {
-                "type": "Feature",
-                "properties": {"id": row["建筑物"], "area_m2": row["面积（平方米）"]},
-                "geometry": {"type": "Polygon", "coordinates": [[[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]]]},
-            }
-        )
-    import json
-
-    return json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2)
-
-
-def _infer_labels(image: np.ndarray) -> np.ndarray:
-    """从影像像素做可解释的原型推理，供真实模型替换。"""
+def _infer_labels(image):
     labels = np.zeros(image.shape[:2], dtype=np.uint8)
-    color = image.astype(float)
-    red, green, blue = color[..., 0], color[..., 1], color[..., 2]
+    red, green, blue = image.astype(float).transpose(2, 0, 1)
     labels[(red > 150) & (green < red * 0.85) & (blue < red * 0.85)] = 1
     labels[(np.abs(red - green) < 18) & (np.abs(green - blue) < 18) & (red < 145)] = 2
     labels[(blue > red * 1.18) & (blue > green * 1.08)] = 3

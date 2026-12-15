@@ -3,7 +3,6 @@ from __future__ import annotations
 import streamlit as st
 
 from case_core.case_registry import get_case, list_cases
-from case_core.geoai_demo import render_geoai_case
 
 
 st.set_page_config(
@@ -37,7 +36,7 @@ def render_portal() -> None:
     st.markdown(
         '<section class="hero"><div class="eyebrow">CASE COLLECTIONS / GEOAI</div>'
         '<h1>把技术原理，变成可体验的案例。</h1>'
-        '<p>一个面向 AI、GIS 与测绘业务的案例门户。先从一张真实感遥感场景开始，逐步走完像素计算、地物分类、建筑物提取与 GIS 渲染。</p></section>',
+        '<p>一个面向 AI、GIS 与测绘业务的案例门户。从遥感影像出发，体验像素计算、地物分类、建筑物提取与 GIS 渲染。</p></section>',
         unsafe_allow_html=True,
     )
 
@@ -50,7 +49,7 @@ def render_portal() -> None:
                 f'<h3>{case.icon} {case.name}</h3><p>{case.description}</p></div>',
                 unsafe_allow_html=True,
             )
-            if st.button("进入案例", key=f"open-{case.case_id}", use_container_width=True):
+            if st.button("进入案例", key=f"open-{case.case_id}", width="stretch"):
                 st.query_params["case"] = case.case_id
                 st.rerun()
 
@@ -58,9 +57,11 @@ def render_portal() -> None:
     st.subheader("平台路线")
     st.markdown(
         """
-        **V1.0 技术原理演示**  通过 RGB 像素矩阵、灰度转换、Sobel 梯度和 Canny 风格阈值，理解影像如何变成可计算的特征。  
-        **V2.0 AI 智能解译**  以可复现的演示模型完成多类别地物分类、建筑物掩膜提取、轮廓矢量化、面积统计与叠加渲染。  
-        **后续版本**  接入真实 GeoTIFF、预训练分割模型、人工标注和跨案例工作流。
+        **V1.0 技术原理演示**  在同一张影像上检查 RGB、灰度、Sobel 卷积和 Canny 边缘。
+
+        **V2.0 AI 智能解译**  使用巴黎航摄影像演示地物分割、标注对照、建筑轮廓提取和 GeoJSON 导出。
+
+        **后续版本**  扩展预训练深度分割模型、上海测绘业务案例和跨案例工作流。
         """
     )
 
@@ -70,16 +71,18 @@ def main() -> None:
     with st.sidebar:
         st.markdown("### 案例集")
         st.caption("面向 AI、GIS 与测绘业务的交互式技术案例")
-        if st.button("⌂  案例门户", use_container_width=True):
+        if st.button("⌂  案例门户", width="stretch"):
             st.query_params.clear()
             st.rerun()
         st.divider()
         for case in list_cases():
-            if st.button(f"{case.icon}  {case.name}", key=f"nav-{case.case_id}", use_container_width=True):
+            if st.button(f"{case.icon}  {case.name}", key=f"nav-{case.case_id}", width="stretch"):
                 st.query_params["case"] = case.case_id
                 st.rerun()
 
     if selected == "geoai":
+        from case_core.geoai_demo import render_geoai_case
+
         render_geoai_case(get_case("geoai"))
     else:
         render_portal()
