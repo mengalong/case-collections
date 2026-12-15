@@ -20,6 +20,8 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 
 在真实影像的 V2 页面展开「查看原始人工标注」。可以将单个标注类别叠到航拍图上，用行列号查看像素的原始标签及邻域数值，并下载数据集发布的标注 GeoTIFF。
 
+进入「手动标注 · 轮廓转像素」可直接在当前影像上圈一栋建筑。闭合后，系统按像素中心栅格化，结果网格中 `8` 为建筑、`0` 为本次未标注。边界放大图展示原始轮廓、像素中心和对应的实际标签。练习仅生成临时标注。
+
 ## 真实影像实验
 
 数据来自 [OpenEarthMap 数据集](https://zenodo.org/records/7223446)的[巴黎子集镜像](https://huggingface.co/datasets/remote-sensing-ense3-grenoble-inp/openearthmap-paris)，影像来源、类别和授权详见 [OpenEarthMap 官方说明](https://open-earth-map.org/overview_oem)。下载脚本固定镜像版本，按文件大小和 SHA-256 校验，数据保存在 Git 忽略的 `.local/oem/`。镜像数据卡标注 CC BY-NC-SA 4.0，使用前以数据来源的授权条件为准。

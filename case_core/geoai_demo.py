@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 from rasterio.errors import RasterioError
 from shapely.geometry import mapping
 
+from .annotation_lab import render_annotation_lab
 from .image_ops import rgb_to_gray, sobel_magnitude
 from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import CLASS_COLORS, CLASS_NAMES, build_scene
@@ -49,13 +50,17 @@ def render_geoai_case(case) -> None:
     st.title(case.name + "实验平台")
     tiles = [tile for tile in VALIDATION_TILES if tile_files(DATA_DIR, tile)[0].is_file()]
     source = st.selectbox("影像样本", [*tiles, "合成教学样本"], key="geoai-source")
-    version = st.radio("实验版本", ["V1.0 · 技术原理", "V2.0 · 智能解译"], horizontal=True)
+    version = st.radio("实验", ["V1.0 · 技术原理", "V2.0 · 智能解译", "手动标注 · 轮廓转像素"], horizontal=True)
+    manual = version.startswith("手动标注")
     try:
         if source in tiles:
             image_path, label_path = tile_files(DATA_DIR, source)
             signature = _signature((image_path,))
             raster = _raster(image_path, signature)
             st.caption("OpenEarthMap · 巴黎 · 验证瓦片")
+            if manual:
+                render_annotation_lab(raster.image, source)
+                return
             if version.startswith("V1"):
                 render_v1(raster.image, raster)
                 return
@@ -76,7 +81,9 @@ def render_geoai_case(case) -> None:
         if not tiles:
             st.info("运行 `conda run -n case python -m scripts.oem` 下载真实影像，刷新后可在上方选择巴黎验证瓦片。")
         scene = build_scene()
-        if version.startswith("V1"):
+        if manual:
+            render_annotation_lab(scene.image, source)
+        elif version.startswith("V1"):
             render_v1(scene.image, resolution_m=scene.resolution_m)
         else:
             st.caption("该样本使用颜色规则做演示。真实影像实验使用已训练的随机森林。")
