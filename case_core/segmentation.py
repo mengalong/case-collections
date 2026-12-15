@@ -134,12 +134,14 @@ def confusion(prediction, reference, valid, class_count, ignore=None):
     return np.bincount(pairs, minlength=class_count**2).reshape(class_count, class_count)
 
 
-def scores(matrix, building_id, ignore=None):
+def scores(matrix, building_id, ignore=None, *, reference_only=False):
     tp = matrix.diagonal()
     actual, predicted = matrix.sum(axis=1), matrix.sum(axis=0)
     union = actual + predicted - tp
     iou = np.divide(tp, union, out=np.full(len(tp), np.nan), where=union > 0)
-    included = (union > 0) & (np.arange(len(tp)) != ignore) if ignore is not None else union > 0
+    included = actual > 0 if reference_only else union > 0
+    if ignore is not None:
+        included[ignore] = False
     b = building_id
 
     def ratio(top, bottom):

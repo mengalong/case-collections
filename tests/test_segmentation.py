@@ -19,6 +19,14 @@ def test_oem_accuracy_excludes_unlabeled_and_invalid_pixels():
     assert result["f1"] == 0.5
 
 
+def test_comparison_miou_uses_same_reference_classes_for_both_models():
+    reference = np.array([[2, 2, 8, 8]])
+    prediction = np.array([[2, 1, 8, 7]])
+    matrix = confusion(prediction, reference, np.ones_like(reference, dtype=bool), 9, ignore=0)
+    assert scores(matrix, 8, ignore=0, reference_only=True)["miou"] == 0.5
+    assert scores(matrix, 8, ignore=0)["miou"] == 0.25
+
+
 def test_footprint_follows_mask_and_exports_real_coordinates():
     mask = np.array([[1, 0, 0], [1, 1, 0], [0, 0, 1]], dtype=bool)
     raster = Raster(np.zeros((3, 3, 3), dtype=np.uint8), np.ones((3, 3), dtype=bool),

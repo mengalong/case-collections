@@ -38,6 +38,34 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 | paris_14 | 46.82% | 25.77% | 43.43% | 60.56% |
 | paris_23 | 25.05% | 14.19% | 25.43% | 40.55% |
 
+## FasterSeg 与随机森林对照
+
+```bash
+conda run -n case python -m pip install -r requirements-fasterseg.txt
+conda run -n case python -m scripts.oem
+conda run -n case python -m scripts.fasterseg
+conda run -n case python -m scripts.compare_oem
+```
+
+选择 `houston_16` 或 `palu_8` 后进入 V2 的「并排对照」。页面会同时显示原图、人工标注和两种预测，以及同一瓦片上的指标差值。下方可以切换模型查看分类叠加、建筑轮廓和 GeoJSON 导出。仅使用随机森林时可以跳过 PyTorch 和 FasterSeg 下载。
+
+FasterSeg 使用 [OpenEarthMap 官方轻量模型](https://open-earth-map.org/code.html)的预训练权重。准备脚本固定[源码提交、原始架构和权重](https://github.com/cliffbb/oem-lightweight/tree/8b301688b870f0eb8a5b93337ca3bc90a28734c4)，校验 SHA-256，并从同一次发布提取两组影像与标签。本地用 PyTorch 在 CPU 推理，采用官方的 1024 × 1024 RGB 输入、归一化和水平翻转增强。架构、权重和影像存放在 Git 忽略的 `.local/`。先查阅 [OpenEarthMap 影像和标签的来源及授权](https://open-earth-map.org/attribution.html)再使用样本。
+
+休斯敦 `houston_16` 和帕卢 `palu_8` 都在 OpenEarthMap 的[原测试清单](https://huggingface.co/datasets/remote-sensing-ense3-grenoble-inp/openearthmap-paris/raw/13b7511436a327c3d1fde05644e4e3b8140240df/data/test.txt)，与官方 FasterSeg 使用的训练及验证划分、项目随机森林的巴黎训练瓦片均无瓦片重叠。两种模型读取相同的影像，按同一套人工标注评估。排除标签 0，mIoU 对参考标注中出现的类别取平均。汇总指标先合并两张图的混淆矩阵再计算。
+
+本地复测（2026-12-15）：
+
+| 测试瓦片 | 模型 | 像素准确率 | mIoU | 建筑 IoU | 建筑 F1 | 建筑边界 F1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| houston_16 | 随机森林 | 27.11% | 10.82% | 17.69% | 30.07% | 12.75% |
+| houston_16 | FasterSeg | 75.54% | 62.67% | 75.24% | 85.87% | 52.55% |
+| palu_8 | 随机森林 | 20.10% | 10.24% | 21.16% | 34.93% | 21.86% |
+| palu_8 | FasterSeg | 82.45% | 66.01% | 61.15% | 75.89% | 40.79% |
+| 合并 2,096,969 个有效像素 | 随机森林 | 23.61% | 10.49% | 19.36% | 32.44% | — |
+| 合并 2,096,969 个有效像素 | FasterSeg | 79.00% | 65.86% | 69.66% | 82.12% | — |
+
+这两张是作者公开的演示样本，属于瓦片级留出评估。结果比较的是全量预训练方案和 8 张影像训练的基线，适用于本次样本和配置。
+
 ## 开发
 
 ```bash
