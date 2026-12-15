@@ -14,12 +14,13 @@ from shapely.geometry import mapping
 
 from .annotation_lab import render_annotation_lab
 from .fasterseg import ASSETS, MODEL_DIR, TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
+from .forest_checkpoint import load_or_train_forest
 from .image_ops import rgb_to_gray, sobel_magnitude
 from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import CLASS_COLORS, CLASS_NAMES, build_scene
 from .segmentation import (
     OEM_BUILDING, OEM_COLORS, OEM_NAMES, WGS84, boundary_f1, building_features, confusion,
-    predict_oem, read_oem_image, read_oem_labels, scores, train_oem,
+    predict_oem, read_oem_image, read_oem_labels, scores,
 )
 
 
@@ -37,9 +38,9 @@ def _raster(path, signature):
     return read_oem_image(path)
 
 
-@st.cache_resource(show_spinner="正在用训练瓦片拟合随机森林…")
+@st.cache_resource(show_spinner="正在准备本地随机森林模型…")
 def _oem_model(root, signature):
-    return train_oem(root, TRAIN_TILES)
+    return load_or_train_forest(root, TRAIN_TILES).model
 
 
 @st.cache_data(show_spinner="正在从 RGB 影像推理…")

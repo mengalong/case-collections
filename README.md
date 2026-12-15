@@ -13,7 +13,7 @@ conda run -n case python -m scripts.oem
 conda run -n case streamlit run app.py --server.address 127.0.0.1
 ```
 
-进入门户的 GeoAI 案例，从顶部选择巴黎验证瓦片。第三条命令下载真实样本，约 18 MB。跳过下载也能打开固定随机种子的合成教学样本。首次进入真实影像的 V2 会在本机训练，后续切换展示参数时复用缓存。
+进入门户的 GeoAI 案例，从顶部选择巴黎验证瓦片。第三条命令下载真实样本，约 18 MB。跳过下载也能打开固定随机种子的合成教学样本。首次使用随机森林时系统会在本机训练并保存，后续启动可以直接读取保存的模型。
 
 - **V1.0 技术原理**：查看影像和波段、投影和覆盖范围、RGB 像素、灰度邻域与 Sobel 计算，调整 Canny 阈值查看边缘。
 - **V2.0 智能解译**：比较预测、参考标注、错分区域和类别概率，查看像素准确率、mIoU、建筑 IoU、Precision、Recall、F1 和 2 像素容差的边界 F1。建筑掩膜按四邻域生成轮廓，可过滤小区域、简化轮廓、查看 GIS 图层并导出 WGS84 GeoJSON。GIS 交互地图加载 Leaflet 前端资源时需要联网。
@@ -27,6 +27,8 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 数据来自 [OpenEarthMap 数据集](https://zenodo.org/records/7223446)的[巴黎子集镜像](https://huggingface.co/datasets/remote-sensing-ense3-grenoble-inp/openearthmap-paris)，影像来源、类别和授权详见 [OpenEarthMap 官方说明](https://open-earth-map.org/overview_oem)。下载脚本固定镜像版本，按文件大小和 SHA-256 校验，数据保存在 Git 忽略的 `.local/oem/`。镜像数据卡标注 CC BY-NC-SA 4.0，使用前以数据来源的授权条件为准。
 
 样本沿用子集附带的训练与验证清单。训练选用 `paris_1`、`paris_2`、`paris_11`、`paris_12`、`paris_13`、`paris_18`、`paris_19`、`paris_20`，验证选用 `paris_10`、`paris_14`、`paris_23`。训练从训练瓦片采样标注像素，使用 RGB、邻域均值、纹理和梯度训练随机森林。验证瓦片的预测函数只接收 RGB 和影像有效像素，精度统计再与对应标注对齐。标签 0 为未标注，排除出训练和评估。
+
+随机森林保存在 `.local/models/oem-paris-rf-<指纹>.joblib`。文件包含已训练的树、训练瓦片及其影像和标注的 SHA-256、训练代码指纹和依赖版本。配置与数据一致时复用现有文件。指纹变化时会使用新的文件名，保留原来的基线。可运行 `conda run -n case python -m scripts.save_forest` 主动保存或核对加载，命令会输出模型文件路径。这个目录只用于项目在本机生成的模型。
 
 页面给出的是同城小样本的逐瓦片结果。未出现在训练样本的类无法由此模型识别，跨城市效果需要额外验证。建筑输出对应掩膜连通区域，相接的建筑可能合成一个面。地物栅格面积按影像中心像素的测地面积估算，GeoJSON 内的建筑面积和周长按矢量几何计算。合成样本导出的是像素轮廓 JSON。
 

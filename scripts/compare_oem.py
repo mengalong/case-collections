@@ -5,10 +5,11 @@ import json
 import numpy as np
 
 from case_core.fasterseg import TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
+from case_core.forest_checkpoint import load_or_train_forest
 from case_core.oem_data import DATA_DIR, TRAIN_TILES, tile_files
 from case_core.segmentation import (
     OEM_BUILDING, OEM_NAMES, boundary_f1, confusion, predict_oem, read_oem_image,
-    read_oem_labels, scores, train_oem,
+    read_oem_labels, scores,
 )
 
 
@@ -25,7 +26,7 @@ def metrics(matrix):
 
 def compare():
     models = {
-        "random_forest": (predict_oem, train_oem(DATA_DIR, TRAIN_TILES)),
+        "random_forest": (predict_oem, load_or_train_forest(DATA_DIR, TRAIN_TILES).model),
         "fasterseg": (predict_fasterseg, load_fasterseg()),
     }
     tiles = {tile: {} for tile in TEST_TILES}
