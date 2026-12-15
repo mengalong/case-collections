@@ -12,12 +12,12 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-st.markdown(
+st.html(
     """
     <style>
     :root { --ink: #17212b; --muted: #657383; --line: #dde5ea; --blue: #116466; --sand: #f3f0e8; }
-    [data-testid="stToolbar"] { display: none; }
-    .block-container { padding-top: 2.8rem; max-width: 1320px; }
+    [data-testid="stHeader"] { display: none; }
+    .block-container { padding-top: 1.15rem; max-width: 1320px; }
     .hero { padding: 2.4rem 2.6rem; border-radius: 24px; background: linear-gradient(120deg,#102f34 0%,#116466 55%,#f0b56a 160%); color: white; margin-bottom: 1.5rem; }
     .hero h1 { font-size: 3.2rem; letter-spacing: -0.04em; margin: 0 0 .6rem; }
     .hero p { color: #d9eeee; font-size: 1.08rem; max-width: 700px; margin: 0; }
@@ -26,17 +26,14 @@ st.markdown(
     .case-card h3 { margin: .3rem 0 .5rem; color: var(--ink); }
     .case-card p { color: var(--muted); line-height: 1.55; }
     .tag { display: inline-block; padding: .22rem .55rem; border-radius: 999px; background: #e3f2ef; color: #116466; font-size: .72rem; margin-right: .3rem; }
-    .case-top { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem;
-                padding: .65rem 0 .85rem; border-bottom: 1px solid #dfe6e9; margin-bottom: .35rem; }
-    .case-top a, .case-crumb a { text-decoration: none; }
-    .case-top a { color: #116466; font-weight: 600; }
-    .case-top .case-brand { font-size: 1.15rem; font-weight: 750; margin-right: auto; }
-    .case-top a[aria-current="page"] { text-decoration: underline; text-underline-offset: .3em; }
-    .case-crumb { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center;
-                  margin: .15rem 0 .25rem; font-size: .86rem; }
+    .case-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .55rem;
+                padding: .15rem 0 .5rem; border-bottom: 1px solid var(--line); font-size: .875rem; }
+    .case-top a, .case-top a:visited { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .case-top a:hover, .case-top a:focus-visible { text-decoration: underline; }
+    .case-top .case-title { margin: 0; padding: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.35; }
+    .case-top .case-location, .case-top .case-divider { color: var(--muted); }
     </style>
     """,
-    unsafe_allow_html=True,
 )
 
 
@@ -65,25 +62,24 @@ def render_portal() -> None:
     st.subheader("GeoAI 工作台")
     st.markdown(
         """
-        选择多类别地物解译或上海建筑提取，在同一张影像上完成像素检查、手动标注、模型识别、建筑复核与 GeoJSON 导出。
+        选择遥感数据集，对照随机森林与 FasterSeg 的识别效果，并在同一张影像上查看像素、标注和建筑轮廓。
         """
     )
 
 
 def main() -> None:
     selected = st.query_params.get("case", "")
-    current_link = ' aria-current="page"' if selected == "geoai" else ""
-    st.html(
-        '<nav class="case-top" aria-label="顶部导航">'
-        '<a class="case-brand" href="./" target="_self">案例集</a>'
-        f'<a href="?case=geoai" target="_self"{current_link}>GeoAI 工作台</a>'
-        '</nav>'
-    )
     if selected == "geoai":
         from case_core.geoai_demo import render_geoai_case
 
         render_geoai_case(get_case("geoai"))
     else:
+        st.html(
+            '<nav class="case-top" aria-label="顶部导航">'
+            '<a href="./" target="_self" aria-current="page">案例集</a>'
+            '<span class="case-divider" aria-hidden="true">/</span>'
+            '<a href="?case=geoai" target="_self">GeoAI 工作台</a></nav>'
+        )
         render_portal()
 
 

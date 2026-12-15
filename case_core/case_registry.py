@@ -19,7 +19,7 @@ CASES = (
         name="GeoAI 遥感智能解译",
         icon="🗺️",
         stage="工作台",
-        description="多类别地物解译与上海建筑提取，支持从影像检查到建筑复核和导出。",
+        description="在巴黎、休斯敦、帕卢与上海影像上比较模型，支持查看标注、复核建筑和导出。",
         capabilities=("pixel-inspection", "image-processing", "semantic-segmentation", "building-vectorization"),
     ),
 )

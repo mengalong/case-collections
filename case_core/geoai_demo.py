@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
+from html import escape
 from importlib.util import find_spec
+from pathlib import Path
 from time import perf_counter
 
 import cv2
@@ -15,7 +20,7 @@ from rasterio.windows import Window
 from .annotation_lab import render_annotation_lab, saved_outline
 from .fasterseg import ASSETS, MODEL_DIR, TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
 from .forest_checkpoint import load_or_train_forest
-from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, evaluate, percent, render_pixel_stats
+from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, Scheme, evaluate, percent, render_pixel_stats
 from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
 from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
@@ -29,8 +34,41 @@ from .spacenet import SAMPLES, read_footprints, read_shanghai_image, sample_file
 RF = "随机森林"
 FASTERSEG = "FasterSeg"
 COMPARE = "并排对照"
-SHANGHAI_SCENE = "上海建筑提取"
 DEMO_SAMPLE = "合成教学样本"
+COLOR_RULES = "颜色规则演示"
+
+
+@dataclass(frozen=True)
+class Dataset:
+    scheme: Scheme
+    tiles: tuple[str, ...]
+    note: str
+    files: Callable[[str], tuple[Path, Path]] | None = None
+    setup_module: str = ""
+
+
+DATASETS = {
+    "巴黎 · OpenEarthMap": Dataset(OEM, VALIDATION_TILES, "巴黎验证集 · 多类别地物识别",
+                                   partial(tile_files, DATA_DIR), "scripts.oem"),
+    "休斯敦 · OpenEarthMap": Dataset(OEM, tuple(tile for tile in TEST_TILES if tile.startswith("houston_")),
+                                     "休斯敦留出测试集 · 多类别地物识别", partial(tile_files, TEST_DIR), "scripts.fasterseg"),
+    "帕卢 · OpenEarthMap": Dataset(OEM, tuple(tile for tile in TEST_TILES if tile.startswith("palu_")),
+                                   "帕卢留出测试集 · 多类别地物识别", partial(tile_files, TEST_DIR), "scripts.fasterseg"),
+    "上海 · SpaceNet 2": Dataset(SHANGHAI, tuple(SAMPLES), "上海应用测试 · WorldView-3 · 建筑与非建筑",
+                                 sample_files, "scripts.shanghai"),
+    DEMO_SAMPLE: Dataset(SYNTHETIC, (DEMO_SAMPLE,), "固定随机种子 · 颜色规则演示"),
+}
+
+
+def _dataset_samples(dataset):
+    if dataset.files is None:
+        return dict.fromkeys(dataset.tiles)
+    samples = {}
+    for tile in dataset.tiles:
+        image, label = dataset.files(tile)
+        if image.is_file() and (dataset.scheme is not SHANGHAI or label.is_file()):
+            samples[tile] = image, label
+    return samples
 
 
 def _signature(paths):
@@ -76,87 +114,63 @@ def _fasterseg_prediction(image_path, image_signature, model_signature, shanghai
     return prediction, confidence, perf_counter() - start
 
 
-def _sample_name(tile):
-    return f"{tile} · 独立测试" if tile in TEST_TILES else tile
-
-
-def _run_identification(mode, image_path, signature, image, shanghai):
+def _run_identification(image_path, signature, image, shanghai):
     if image_path is None:
-        return "颜色规则演示", {"颜色规则演示": (_infer_labels(image), None, None)}, {}
-    models = (RF, FASTERSEG) if mode == COMPARE else (mode,)
+        return COLOR_RULES, {COLOR_RULES: (_infer_labels(image), None, None)}, {}
     required = {
-        RF: ([path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)], "scripts.oem"),
-        FASTERSEG: ([MODEL_DIR / name for name in ASSETS], "scripts.fasterseg"),
+        RF: [path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)],
+        FASTERSEG: [MODEL_DIR / name for name in ASSETS],
     }
-    missing = [required[name][1] for name in models if not all(path.is_file() for path in required[name][0])]
-    if missing:
-        commands = "；".join(f"conda run -n case python -m {script}" for script in missing)
-        raise ValueError(f"模型数据尚未准备。请在项目目录运行 {commands}")
+    models = [name for name, paths in required.items() if all(path.is_file() for path in paths)]
     if FASTERSEG in models and find_spec("torch") is None:
-        raise ValueError("请在项目目录运行 `conda run -n case python -m pip install -r requirements-fasterseg.txt` 安装 FasterSeg 依赖。")
+        models.remove(FASTERSEG)
+    if not models:
+        raise ValueError("识别模型尚未准备。请运行 `conda run -n case python -m scripts.oem` 准备随机森林所需数据。")
     engines = {RF: _prediction, FASTERSEG: _fasterseg_prediction}
-    fingerprints = {name: _signature(required[name][0]) for name in models}
+    fingerprints = {name: _signature(required[name]) for name in models}
     outputs = {}
     for name in models:
         labels, confidence, elapsed = engines[name](image_path, signature, fingerprints[name], shanghai)
         if shanghai:
             labels, confidence = (labels == OEM_BUILDING).astype(np.uint8), None
         outputs[name] = labels, confidence, elapsed
-    return mode, outputs, fingerprints
+    return COMPARE if len(models) > 1 else models[0], outputs, fingerprints
 
 
 def render_geoai_case(case) -> None:
-    scene_name = st.session_state.get("geoai-scene", "多类别地物解译")
+    available = {name: _dataset_samples(dataset) for name, dataset in DATASETS.items()}
+    default = next(name for name, samples in available.items() if samples)
+    current = st.session_state.get("geoai-dataset", default)
     st.html(
-        '<nav class="case-crumb" aria-label="面包屑导航">'
-        '<a href="./" target="_self">案例集</a><span aria-hidden="true">/</span>'
-        '<a href="?case=geoai" target="_self">GeoAI 工作台</a><span aria-hidden="true">/</span>'
-        f'<span aria-current="location">{scene_name}</span></nav>'
+        '<nav class="case-top" aria-label="面包屑导航">'
+        '<a href="./" target="_self">案例集</a><span class="case-divider" aria-hidden="true">/</span>'
+        '<h1 class="case-title">GeoAI 影像解译工作台</h1><span class="case-divider" aria-hidden="true">/</span>'
+        f'<span class="case-location" aria-current="location">{escape(current)}</span></nav>'
     )
-    st.title("GeoAI 影像解译工作台")
-    scene_box, source_box, model_box = st.columns([1, 1.22, 1])
-    scene_name = scene_box.selectbox("业务场景", ["多类别地物解译", SHANGHAI_SCENE], key="geoai-scene")
-    shanghai = scene_name == SHANGHAI_SCENE
-    oem_tiles = {
-        tile: root for root, names in ((DATA_DIR, VALIDATION_TILES), (TEST_DIR, TEST_TILES))
-        for tile in names if tile_files(root, tile)[0].is_file()
-    }
-    if shanghai:
-        samples = [tile for tile in SAMPLES if all(path.is_file() for path in sample_files(tile))]
-        if not samples:
-            st.info("请在项目目录运行 `conda run -n case python -m scripts.shanghai` 下载上海影像与建筑标注。")
-            return
-        source = source_box.selectbox("影像样本", samples, key="geoai-shanghai-source")
-    else:
-        source = source_box.selectbox("影像样本", [*oem_tiles, DEMO_SAMPLE], key="geoai-source", format_func=_sample_name)
-    if source == DEMO_SAMPLE:
-        selected = "颜色规则演示"
-        model_box.selectbox("识别模型", [selected], disabled=True)
-    else:
-        can_compare = all((MODEL_DIR / name).is_file() for name in ASSETS) and find_spec("torch") is not None
-        selected = model_box.selectbox("识别模型", [COMPARE, FASTERSEG, RF],
-                                       index=0 if can_compare else 2, key=f"model-option:{scene_name}")
+    dataset_box, tile_box = st.columns([1, 2])
+    name = dataset_box.selectbox("数据集", tuple(DATASETS), index=tuple(DATASETS).index(default), key="geoai-dataset")
+    dataset, samples = DATASETS[name], available[name]
+    if not samples:
+        st.info(f"请在项目目录运行 `conda run -n case python -m {dataset.setup_module}` 准备此数据集。")
+        return
+    source = next(iter(samples))
+    if len(samples) > 1:
+        source = tile_box.radio("影像瓦片", tuple(samples), horizontal=True, key=f"geoai-tile:{name}")
+    elif dataset.files is not None:
+        tile_box.caption(f"影像瓦片 · `{source}`")
+    st.caption(dataset.note)
+    scheme = dataset.scheme
+    shanghai = scheme is SHANGHAI
+    independent = source in TEST_TILES
     try:
         resolution = None
         image_path = label_path = raster = reference = reference_outlines = None
         signature = ()
-        independent = source in TEST_TILES
-        if shanghai:
-            image_path, label_path = sample_files(source)
-            scheme = SHANGHAI
-            st.caption("SpaceNet 2 · 上海 WorldView-3 · 16 位 RGB 按波段第 2–98 百分位拉伸到 8 位供显示与模型使用。")
-            st.caption("两种现有模型只提取建筑类。OpenEarthMap 曾使用 SpaceNet 上海影像，此处结果用于场景演示。")
-        elif source in oem_tiles:
-            image_path, label_path = tile_files(oem_tiles[source], source)
-            scheme = OEM
-            st.caption("OpenEarthMap · 独立测试瓦片" if independent else "OpenEarthMap · 巴黎 · 验证瓦片")
+        if samples[source] is not None:
+            image_path, label_path = samples[source]
         else:
-            scheme = SYNTHETIC
             scene = build_scene()
             image, reference, resolution = scene.image, scene.labels, scene.resolution_m
-            st.caption("合成教学样本 · 固定随机种子 · 颜色规则演示")
-            if not oem_tiles:
-                st.info("运行 `conda run -n case python -m scripts.oem` 可添加真实影像。")
         if image_path is not None:
             signature = _signature((image_path,))
             raster = _raster(image_path, signature, shanghai)
@@ -171,20 +185,25 @@ def render_geoai_case(case) -> None:
         results, review, annotation, inspection = st.tabs(["识别结果", "复核与导出", "参考与标注", "像素检查"])
         outputs, problem = {}, None
         try:
-            mode, outputs, fingerprints = _run_identification(selected, image_path, signature, image, shanghai)
+            mode, outputs, fingerprints = _run_identification(image_path, signature, image, shanghai)
         except (OSError, RasterioError, ValueError) as error:
             problem = str(error)
         with results:
             if problem is not None:
                 st.warning(problem)
             else:
-                if scheme is OEM and not independent and mode != RF:
-                    st.caption("巴黎瓦片用于演示。可选休斯敦或帕卢瓦片进行独立对照。")
+                if shanghai:
+                    st.caption("OpenEarthMap 曾收录 SpaceNet 上海影像。上海用作应用测试，留出对照可选择休斯敦或帕卢。")
                 if mode == COMPARE:
                     _render_comparison(image, valid, reference, outputs, scheme)
-                    detail = st.selectbox("查看指标并用于复核的模型", [FASTERSEG, RF], key=f"geoai-results:{source}")
+                    detail = st.radio("查看指标并用于复核的模型", [FASTERSEG, RF], horizontal=True,
+                                      key=f"geoai-results:{source}")
                 else:
                     detail = mode
+                    if mode == RF:
+                        st.caption("已使用随机森林生成结果。安装 FasterSeg 依赖和权重后会自动显示两种模型的对照。")
+                    elif mode == FASTERSEG:
+                        st.caption("已使用 FasterSeg 生成结果。准备巴黎训练数据后可加入随机森林基线。")
                 labels, confidence, elapsed = outputs[detail]
                 if elapsed is not None:
                     st.caption(f"{detail} · 当前瓦片 RGB 推理耗时 {elapsed:.2f} 秒")
@@ -363,7 +382,7 @@ def _render_comparison(image, valid, reference, outputs, scheme):
         ],
     })
     st.dataframe(rows, hide_index=True)
-    st.caption("两种模型使用同一份参考标签。mIoU 对有参考标注的类别取平均。")
+    st.caption("随机森林是本地迭代基线，FasterSeg 是预训练参照。两种模型使用同一份参考标签，mIoU 对标签中出现的类别取平均。")
 
 
 def _render_predictions(image, labels, reference, valid, scheme, confidence):
