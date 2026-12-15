@@ -70,9 +70,14 @@ def render_portal() -> None:
 def main() -> None:
     selected = st.query_params.get("case", "")
     if selected == "geoai":
-        from case_core.geoai_demo import render_geoai_case
+        if st.query_params.get("view") == "training":
+            from case_core.forest_training_ui import render_forest_training
 
-        render_geoai_case(get_case("geoai"))
+            render_forest_training()
+        else:
+            from case_core.geoai_demo import render_geoai_case
+
+            render_geoai_case(get_case("geoai"))
     else:
         st.html(
             '<nav class="case-top" aria-label="顶部导航">'

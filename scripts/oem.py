@@ -10,7 +10,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from case_core.oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES
+from case_core.oem_data import DATA_DIR, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES
 
 
 REPOSITORY = "remote-sensing-ense3-grenoble-inp/openearthmap-paris"
@@ -69,7 +69,10 @@ def prepare(target):
             response = client.get(url, timeout=(10, 25))
             response.raise_for_status()
             files = {Path(item["path"]).stem: item for item in response.json()}
-            entries.extend(files[tile] for tile in (*TRAIN_TILES, *VALIDATION_TILES))
+            tiles = (*TRAIN_TILES, *VALIDATION_TILES)
+            if folder == "images":
+                tiles += PARIS_TEST_TILES
+            entries.extend(files[tile] for tile in tiles)
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda entry: download(target, entry), entries))
     print(f"已校验 {len(entries)} 个文件，位置 {target.resolve()}")

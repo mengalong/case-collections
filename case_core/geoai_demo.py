@@ -20,10 +20,11 @@ from rasterio.windows import Window
 from .annotation_lab import render_annotation_lab, saved_outline
 from .fasterseg import ASSETS, MODEL_DIR, TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
 from .forest_checkpoint import load_or_train_forest
+from .forest_training import list_experiments, load_experiment
 from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, Scheme, render_pixel_stats
 from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
-from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
+from .oem_data import DATA_DIR, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import build_scene
 from .segmentation import (
     OEM_BUILDING, OEM_COLORS, OEM_NAMES, predict_oem, read_oem_image, read_oem_labels,
@@ -49,6 +50,8 @@ class Dataset:
 DATASETS = {
     "巴黎 · OpenEarthMap": Dataset(OEM, VALIDATION_TILES, "巴黎验证集 · 多类别地物识别",
                                    partial(tile_files, DATA_DIR), "scripts.oem"),
+    "巴黎留出测试 · OpenEarthMap": Dataset(OEM, PARIS_TEST_TILES, "巴黎留出测试 · 公开原图 · 可查看预测和地物统计",
+                                           partial(tile_files, DATA_DIR), "scripts.oem"),
     "休斯敦 · OpenEarthMap": Dataset(OEM, tuple(tile for tile in TEST_TILES if tile.startswith("houston_")),
                                      "休斯敦留出测试集 · 多类别地物识别", partial(tile_files, TEST_DIR), "scripts.fasterseg"),
     "帕卢 · OpenEarthMap": Dataset(OEM, tuple(tile for tile in TEST_TILES if tile.startswith("palu_")),
@@ -86,14 +89,14 @@ def _reference(path, signature, image_path, image_signature, shanghai=False):
 
 
 @st.cache_resource(show_spinner="正在准备本地随机森林模型…")
-def _oem_model(root, signature):
-    return load_or_train_forest(root, TRAIN_TILES).model
+def _oem_model(root, signature, experiment=None):
+    return load_experiment(experiment) if experiment else load_or_train_forest(root, TRAIN_TILES).model
 
 
 @st.cache_data(show_spinner="正在从 RGB 影像推理…")
-def _prediction(image_path, image_signature, training_signature, shanghai=False):
+def _prediction(image_path, image_signature, training_signature, shanghai=False, experiment=None):
     raster = _raster(image_path, image_signature, shanghai)
-    model = _oem_model(DATA_DIR, training_signature)
+    model = _oem_model(DATA_DIR, training_signature, experiment)
     start = perf_counter()
     prediction, confidence = predict_oem(model, raster)
     return prediction, confidence, perf_counter() - start
@@ -113,9 +116,9 @@ def _fasterseg_prediction(image_path, image_signature, model_signature, shanghai
     return prediction, confidence, perf_counter() - start
 
 
-def _select_models(column, synthetic):
+def _select_models(column, synthetic, experiment):
     inputs = {
-        RF: [path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)],
+        RF: [experiment] if experiment else [path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)],
         FASTERSEG: [MODEL_DIR / name for name in ASSETS],
     }
     setup = {
@@ -133,10 +136,10 @@ def _select_models(column, synthetic):
     return selected
 
 
-def _run_identification(image_path, signature, image, shanghai, selected):
+def _run_identification(image_path, signature, image, shanghai, selected, experiment=None):
     if image_path is None:
         return {COLOR_RULES: (_infer_labels(image), None, None)}, {}
-    engines = {RF: _prediction, FASTERSEG: _fasterseg_prediction}
+    engines = {RF: partial(_prediction, experiment=experiment), FASTERSEG: _fasterseg_prediction}
     fingerprints = {name: _signature(paths) for name, paths in selected.items()}
     outputs = {}
     for name, fingerprint in fingerprints.items():
@@ -155,17 +158,30 @@ def render_geoai_case(case) -> None:
         '<nav class="case-top" aria-label="面包屑导航">'
         '<a href="./" target="_self">案例集</a><span class="case-divider" aria-hidden="true">/</span>'
         '<h1 class="case-title">GeoAI 影像解译工作台</h1><span class="case-divider" aria-hidden="true">/</span>'
-        f'<span class="case-location" aria-current="location">{escape(current)}</span></nav>'
+        f'<span class="case-location" aria-current="location">{escape(current)}</span>'
+        '<span class="case-divider" aria-hidden="true">/</span>'
+        '<a href="?case=geoai&amp;view=training" target="_self">随机森林训练</a></nav>'
     )
     dataset_box, tile_box, model_box = st.columns([1, 1.4, 1.12])
     name = dataset_box.selectbox("数据集", tuple(DATASETS), index=tuple(DATASETS).index(default), key="geoai-dataset")
     dataset, samples = DATASETS[name], available[name]
-    selected = _select_models(model_box, dataset.scheme is SYNTHETIC)
+    model_checks = model_box.container()
+    experiments = {run.name: run / "forest.joblib" for run in list_experiments()}
+    requested = st.query_params.get("forest", "")
+    experiment = None
+    if experiments and dataset.scheme is not SYNTHETIC:
+        versions = ("", *experiments)
+        version = model_box.selectbox("随机森林版本", versions, index=versions.index(requested) if requested in experiments else 0,
+                                      format_func=lambda value: f"训练实验 {value}" if value else "巴黎基线")
+        experiment = experiments.get(version)
+    selected = _select_models(model_checks, dataset.scheme is SYNTHETIC, experiment)
     if not samples:
         st.info(f"请在项目目录运行 `conda run -n case python -m {dataset.setup_module}` 准备此数据集。")
         return
     source = next(iter(samples))
-    if len(samples) > 1:
+    if len(samples) > 4:
+        source = tile_box.selectbox("影像瓦片", tuple(samples), key=f"geoai-tile:{name}")
+    elif len(samples) > 1:
         source = tile_box.radio("影像瓦片", tuple(samples), horizontal=True, key=f"geoai-tile:{name}")
     elif dataset.files is not None:
         tile_box.caption(f"影像瓦片 · `{source}`")
@@ -195,7 +211,7 @@ def render_geoai_case(case) -> None:
         results, review, annotation, inspection = st.tabs(["识别结果", "复核与导出", "参考与标注", "像素检查"])
         outputs, problem = {}, None
         try:
-            outputs, fingerprints = _run_identification(image_path, signature, image, shanghai, selected)
+            outputs, fingerprints = _run_identification(image_path, signature, image, shanghai, selected, experiment)
         except (OSError, RasterioError, ValueError) as error:
             problem = str(error)
         with results:
@@ -206,6 +222,8 @@ def render_geoai_case(case) -> None:
             else:
                 if shanghai:
                     st.caption("OpenEarthMap 曾收录 SpaceNet 上海影像。上海用作应用测试，留出对照可选择休斯敦或帕卢。")
+                if RF in outputs and experiment:
+                    st.caption(f"随机森林使用训练实验 {experiment.parent.name}。")
                 comparing = len(outputs) > 1
                 if comparing:
                     _render_comparison(image, reference, outputs, scheme)
@@ -229,6 +247,8 @@ def render_geoai_case(case) -> None:
             else:
                 st.caption(f"{source} · 建筑候选模型：{detail}")
                 export_source = f"{source}_fasterseg" if detail == FASTERSEG else source
+                if detail == RF and experiment:
+                    export_source = f"{source}_rf_{experiment.parent.name}"
                 model_signature = fingerprints.get(detail, ())
                 render_review(image, labels, reference, valid, scheme.building, raster=raster,
                               pixel_area=pixel_area, source=export_source, review_key=(source, signature, model_signature),

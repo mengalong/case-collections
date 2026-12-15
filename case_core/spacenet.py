@@ -31,6 +31,26 @@ SAMPLES = {
         "6916456113dc1726da84909166b62d9c339f0a3608423bd5910437f10d527646",
         "57637baf82c3fd2638c3f55889f45a17a5a20115cf8644b0c7a3cf03f23a9e11",
     ),
+    "shanghai_73": (
+        "a3eb1a928b3edd647d3ab327857ac49ec5fd5aeec789853e749589a0feb956de",
+        "4fd8facb0f1b2cfe6ff68239599d0fa98f502e6e7fdc6018ff7dff111a5c91c1",
+    ),
+    "shanghai_512": (
+        "7db82c2452a4b7c0f684e2a8a6fbc0a21c6ce0f48af905cd04ca1805a7ad7b59",
+        "88b299bac7fca781016fa4e53a466ff2b9f6dc4a0b9a102c8426090bbc26747f",
+    ),
+    "shanghai_1671": (
+        "4dcca6a32475c5f6f9cc560ca06c74ab92f61ce9079666d456d15ff92a1d7f08",
+        "57637baf82c3fd2638c3f55889f45a17a5a20115cf8644b0c7a3cf03f23a9e11",
+    ),
+    "shanghai_2692": (
+        "f446e92c6de4a866f0632a7796d1299f1f894cbbd42bf1a2729c0556dc7d7481",
+        "6d64ae5b13896d0a8f5cd4d3b7af9d5feec0eeb7dc530d1f3fb31d418d8f5419",
+    ),
+    "shanghai_3081": (
+        "f6615f82b025349dd14510b8f093fa5a8a8e1781c8aec3b67386e15e3bb526db",
+        "473bc6a8c927990d9270ec6c1df43d6793985a4afa5d3ae096921d52cbe5285e",
+    ),
 }
 
 
