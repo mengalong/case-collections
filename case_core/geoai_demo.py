@@ -20,7 +20,7 @@ from rasterio.windows import Window
 from .annotation_lab import render_annotation_lab, saved_outline
 from .fasterseg import ASSETS, MODEL_DIR, TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
 from .forest_checkpoint import load_or_train_forest
-from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, Scheme, evaluate, percent, render_pixel_stats
+from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, Scheme, render_pixel_stats
 from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
 from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
@@ -33,7 +33,6 @@ from .spacenet import SAMPLES, read_footprints, read_shanghai_image, sample_file
 
 RF = "随机森林"
 FASTERSEG = "FasterSeg"
-COMPARE = "并排对照"
 DEMO_SAMPLE = "合成教学样本"
 COLOR_RULES = "颜色规则演示"
 
@@ -114,27 +113,38 @@ def _fasterseg_prediction(image_path, image_signature, model_signature, shanghai
     return prediction, confidence, perf_counter() - start
 
 
-def _run_identification(image_path, signature, image, shanghai):
-    if image_path is None:
-        return COLOR_RULES, {COLOR_RULES: (_infer_labels(image), None, None)}, {}
-    required = {
+def _select_models(column, synthetic):
+    inputs = {
         RF: [path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)],
         FASTERSEG: [MODEL_DIR / name for name in ASSETS],
     }
-    models = [name for name, paths in required.items() if all(path.is_file() for path in paths)]
-    if FASTERSEG in models and find_spec("torch") is None:
-        models.remove(FASTERSEG)
-    if not models:
-        raise ValueError("识别模型尚未准备。请运行 `conda run -n case python -m scripts.oem` 准备随机森林所需数据。")
+    setup = {
+        RF: "运行 `conda run -n case python -m scripts.oem` 准备随机森林所需数据。",
+        FASTERSEG: "安装 `requirements-fasterseg.txt` 中的依赖，并运行 `conda run -n case python -m scripts.fasterseg` 准备权重。",
+    }
+    column.markdown("识别模型")
+    selected = {}
+    for cell, (name, paths) in zip(column.columns(2), inputs.items()):
+        ready = all(path.is_file() for path in paths) and (name != FASTERSEG or find_spec("torch") is not None)
+        checked = cell.checkbox(name, value=ready, key=f"geoai-use-model:{name}", disabled=synthetic or not ready,
+                                help=setup[name] if not ready else None)
+        if checked and ready and not synthetic:
+            selected[name] = paths
+    return selected
+
+
+def _run_identification(image_path, signature, image, shanghai, selected):
+    if image_path is None:
+        return {COLOR_RULES: (_infer_labels(image), None, None)}, {}
     engines = {RF: _prediction, FASTERSEG: _fasterseg_prediction}
-    fingerprints = {name: _signature(required[name]) for name in models}
+    fingerprints = {name: _signature(paths) for name, paths in selected.items()}
     outputs = {}
-    for name in models:
-        labels, confidence, elapsed = engines[name](image_path, signature, fingerprints[name], shanghai)
+    for name, fingerprint in fingerprints.items():
+        labels, confidence, elapsed = engines[name](image_path, signature, fingerprint, shanghai)
         if shanghai:
             labels, confidence = (labels == OEM_BUILDING).astype(np.uint8), None
         outputs[name] = labels, confidence, elapsed
-    return COMPARE if len(models) > 1 else models[0], outputs, fingerprints
+    return outputs, fingerprints
 
 
 def render_geoai_case(case) -> None:
@@ -147,9 +157,10 @@ def render_geoai_case(case) -> None:
         '<h1 class="case-title">GeoAI 影像解译工作台</h1><span class="case-divider" aria-hidden="true">/</span>'
         f'<span class="case-location" aria-current="location">{escape(current)}</span></nav>'
     )
-    dataset_box, tile_box = st.columns([1, 2])
+    dataset_box, tile_box, model_box = st.columns([1, 1.4, 1.12])
     name = dataset_box.selectbox("数据集", tuple(DATASETS), index=tuple(DATASETS).index(default), key="geoai-dataset")
     dataset, samples = DATASETS[name], available[name]
+    selected = _select_models(model_box, dataset.scheme is SYNTHETIC)
     if not samples:
         st.info(f"请在项目目录运行 `conda run -n case python -m {dataset.setup_module}` 准备此数据集。")
         return
@@ -161,7 +172,6 @@ def render_geoai_case(case) -> None:
     st.caption(dataset.note)
     scheme = dataset.scheme
     shanghai = scheme is SHANGHAI
-    independent = source in TEST_TILES
     try:
         resolution = None
         image_path = label_path = raster = reference = reference_outlines = None
@@ -185,35 +195,37 @@ def render_geoai_case(case) -> None:
         results, review, annotation, inspection = st.tabs(["识别结果", "复核与导出", "参考与标注", "像素检查"])
         outputs, problem = {}, None
         try:
-            mode, outputs, fingerprints = _run_identification(image_path, signature, image, shanghai)
+            outputs, fingerprints = _run_identification(image_path, signature, image, shanghai, selected)
         except (OSError, RasterioError, ValueError) as error:
             problem = str(error)
         with results:
             if problem is not None:
                 st.warning(problem)
+            elif not outputs:
+                st.info("请勾选至少一个可用的识别模型。")
             else:
                 if shanghai:
                     st.caption("OpenEarthMap 曾收录 SpaceNet 上海影像。上海用作应用测试，留出对照可选择休斯敦或帕卢。")
-                if mode == COMPARE:
-                    _render_comparison(image, valid, reference, outputs, scheme)
-                    detail = st.radio("查看指标并用于复核的模型", [FASTERSEG, RF], horizontal=True,
+                comparing = len(outputs) > 1
+                if comparing:
+                    _render_comparison(image, reference, outputs, scheme)
+                render_pixel_stats({model: result[0] for model, result in outputs.items()}, reference, valid, scheme,
+                                   pixel_area, reference_only=scheme is not SYNTHETIC)
+                if comparing:
+                    detail = st.radio("用于图层详情和复核的模型", list(reversed(outputs)), horizontal=True,
                                       key=f"geoai-results:{source}")
                 else:
-                    detail = mode
-                    if mode == RF:
-                        st.caption("已使用随机森林生成结果。安装 FasterSeg 依赖和权重后会自动显示两种模型的对照。")
-                    elif mode == FASTERSEG:
-                        st.caption("已使用 FasterSeg 生成结果。准备巴黎训练数据后可加入随机森林基线。")
+                    detail = next(iter(outputs))
                 labels, confidence, elapsed = outputs[detail]
                 if elapsed is not None:
                     st.caption(f"{detail} · 当前瓦片 RGB 推理耗时 {elapsed:.2f} 秒")
-                render_pixel_stats(labels, reference, valid, scheme, pixel_area,
-                                   reference_only=independent or shanghai or mode == COMPARE)
-                with st.expander("查看分类叠加、错分和置信度", expanded=mode != COMPARE):
+                with st.expander("查看分类叠加、错分和置信度", expanded=not comparing):
                     _render_predictions(image, labels, reference, valid, scheme, confidence)
         with review:
             if problem is not None:
                 st.info("准备识别模型后，这里会出现可复核的建筑候选。")
+            elif not outputs:
+                st.info("勾选识别模型后，这里会出现可复核的建筑候选。")
             else:
                 st.caption(f"{source} · 建筑候选模型：{detail}")
                 export_source = f"{source}_fasterseg" if detail == FASTERSEG else source
@@ -353,36 +365,16 @@ def _render_shanghai_reference(raster, reference, outlines, label_path):
                        mime="application/geo+json", on_click="ignore")
 
 
-def _render_comparison(image, valid, reference, outputs, scheme):
+def _render_comparison(image, reference, outputs, scheme):
     st.subheader("同一张影像的模型对照")
     palette = np.asarray(scheme.colors, dtype=np.uint8)
-    columns = st.columns(4 if reference is not None else 3)
+    columns = st.columns(len(outputs) + (2 if reference is not None else 1))
     columns[0].image(image, caption="原始影像")
     if reference is not None:
         columns[1].image(palette[reference], caption="数据集参考标签")
-    for column, (name, (labels, _, _)) in zip(columns[-2:], outputs.items()):
+    for column, (name, (labels, _, _)) in zip(columns[-len(outputs):], outputs.items()):
         column.image(palette[labels], caption=name)
-    if reference is None:
-        st.caption("当前影像缺少人工标注，可直接对照模型图层。")
-        return
-
-    metrics = {}
-    for name, (labels, _, _) in outputs.items():
-        _, result = evaluate(labels, reference, valid, scheme, reference_only=True)
-        metrics[name] = (
-            result["accuracy"], result["miou"], result["iou"][scheme.building], result["f1"], result["boundary_f1"],
-        )
-    rows = pd.DataFrame({
-        "指标": ["像素准确率", "mIoU", "建筑 IoU", "建筑 F1", "建筑边界 F1"],
-        **{name: [percent(value) for value in values] for name, values in metrics.items()},
-        "FasterSeg − 随机森林": [
-            f"{(faster - forest) * 100:+.2f} 个百分点"
-            if faster is not None and forest is not None and np.isfinite(faster) and np.isfinite(forest) else "—"
-            for forest, faster in zip(metrics[RF], metrics[FASTERSEG])
-        ],
-    })
-    st.dataframe(rows, hide_index=True)
-    st.caption("随机森林是本地迭代基线，FasterSeg 是预训练参照。两种模型使用同一份参考标签，mIoU 对标签中出现的类别取平均。")
+    st.caption("随机森林是本地迭代基线，FasterSeg 是预训练参照。")
 
 
 def _render_predictions(image, labels, reference, valid, scheme, confidence):
