@@ -95,6 +95,64 @@ def pixel_features(image: np.ndarray) -> np.ndarray:
     return np.dstack((rgb, cv2.blur(rgb, (7, 7)), spread, cv2.magnitude(dx, dy)))
 
 
+BASE_FEATURES = ("红", "绿", "蓝", "邻域红均值", "邻域绿均值", "邻域蓝均值", "灰度标准差", "Sobel 梯度")
+FEATURE_GROUPS = {"multiscale": "多尺度", "color": "颜色", "texture": "纹理"}
+FEATURE_COLUMNS = {
+    "multiscale": tuple(f"{k}×{k} {name}" for k in (21, 51)
+                        for name in ("红均值", "绿均值", "蓝均值", "灰度标准差", "平均梯度", "亮度差")),
+    "color": ("色相正弦", "色相余弦", "饱和度", "明度", "Lab 亮度", "Lab 红绿", "Lab 黄蓝", "超绿指数"),
+    "texture": ("局部对比度", "局部亮邻点比例", "纹理方向一致性", "平均绝对拉普拉斯响应"),
+}
+
+
+def feature_names(groups=()):
+    if tuple(groups) != tuple(key for key in FEATURE_GROUPS if key in groups):
+        raise ValueError("特征组名称或顺序有误")
+    return BASE_FEATURES + tuple(name for group in groups for name in FEATURE_COLUMNS[group])
+
+
+def forest_features(image, groups=()):
+    """Keep the original eight columns unchanged for all existing checkpoints."""
+    feature_names(groups)
+    base = pixel_features(image)
+    if not groups:
+        return base
+    rgb = np.ascontiguousarray(base[:, :, :3])
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    channels = [base]
+    if "multiscale" in groups:
+        for k in (21, 51):
+            window = (k, k)
+            mean = cv2.blur(gray, window)
+            std = np.sqrt(np.maximum(cv2.blur(gray * gray, window) - mean * mean, 0))
+            channels.extend((cv2.blur(rgb, window), std, cv2.blur(base[:, :, 7], window), gray - mean))
+    if "color" in groups:
+        h, s, v = cv2.split(cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV))
+        angle = np.deg2rad(h)
+        red, green, blue = cv2.split(rgb)
+        channels.extend((s * np.sin(angle), s * np.cos(angle), s, v,
+                         cv2.cvtColor(rgb, cv2.COLOR_RGB2Lab), 2 * green - red - blue))
+    if "texture" in groups:
+        # Compare the centre to its eight neighbours without wrapping image edges.
+        padded = cv2.copyMakeBorder(gray, 1, 1, 1, 1, cv2.BORDER_REFLECT_101)
+        brighter = np.zeros_like(gray)
+        contrast = np.zeros_like(gray)
+        height, width = gray.shape
+        for y in range(3):
+            for x in range(3):
+                if (y, x) != (1, 1):
+                    delta = padded[y:y+height, x:x+width] - gray
+                    brighter += delta > 0
+                    contrast += np.abs(delta)
+        dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)
+        dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1)
+        xx, yy, xy = (cv2.blur(a, (9, 9)) for a in (dx * dx, dy * dy, dx * dy))
+        coherence = np.hypot(xx - yy, 2 * xy) / (xx + yy + 1e-8)
+        laplace = np.abs(cv2.Laplacian(gray, cv2.CV_32F))
+        channels.extend((cv2.blur(contrast / 8, (9, 9)), brighter / 8, coherence, cv2.blur(laplace, (9, 9))))
+    return np.dstack(channels)
+
+
 def train_oem(root: Path, training_ids: tuple[str, ...]) -> RandomForestClassifier:
     rng = np.random.default_rng(42)
     features, targets = [], []
@@ -118,7 +176,7 @@ def train_oem(root: Path, training_ids: tuple[str, ...]) -> RandomForestClassifi
 
 
 def predict_oem(model, raster: Raster) -> tuple[np.ndarray, np.ndarray]:
-    features = pixel_features(raster.image)[raster.valid]
+    features = forest_features(raster.image, getattr(model, "geoai_groups_", ()))[raster.valid]
     labels = np.zeros(raster.valid.shape, dtype=np.uint8)
     confidence = np.zeros(raster.valid.shape, dtype=np.float32)
     if len(features):

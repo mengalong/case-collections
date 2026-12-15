@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from importlib.util import find_spec
+import json
 from pathlib import Path
 from time import perf_counter
 
@@ -23,7 +24,7 @@ from .forest_training import list_experiments, load_experiment
 from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, Scheme, render_pixel_stats
 from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
-from .oem_data import DATA_DIR, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES, tile_files
+from .oem_data import DATA_DIR, EXTRA_VALIDATION, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import build_scene
 from .segmentation import (
     OEM_BUILDING, OEM_COLORS, OEM_NAMES, predict_oem, read_oem_image, read_oem_labels,
@@ -49,6 +50,8 @@ class Dataset:
 DATASETS = {
     "巴黎 · OpenEarthMap": Dataset(OEM, VALIDATION_TILES, "巴黎验证集 · 多类别地物识别",
                                    partial(tile_files, DATA_DIR), "scripts.oem"),
+    "多城市验证 · OpenEarthMap": Dataset(OEM, EXTRA_VALIDATION, "新增 7 城市验证集 · 每城一张，未参与随机森林训练",
+                                         partial(tile_files, DATA_DIR), "scripts.oem_multicity"),
     "巴黎留出测试 · OpenEarthMap": Dataset(OEM, PARIS_TEST_TILES, "巴黎留出测试 · 公开原图 · 可查看预测和地物统计",
                                            partial(tile_files, DATA_DIR), "scripts.oem"),
     "休斯敦 · OpenEarthMap": Dataset(OEM, tuple(tile for tile in TEST_TILES if tile.startswith("houston_")),
@@ -149,24 +152,41 @@ def _run_identification(image_path, signature, image, shanghai, selected, experi
     return outputs, fingerprints
 
 
+def _forest_versions():
+    versions = {"": (None, "巴黎基线")}
+    for run in list_experiments():
+        versions[run.name] = (run / "forest.joblib", f"实验 {run.name}")
+        try:
+            report = json.loads((run / "report.json").read_text())
+            for name, item in report["experiments"].items():
+                filename = item.get("model_file", "")
+                if filename == "forest.joblib":
+                    versions[run.name] = (run / filename, f"获选 · {name} · {run.name}")
+                elif filename.startswith("candidate-") and filename.endswith(".joblib") and filename[10:-7].isdigit():
+                    versions[f"{run.name}-{filename[10:-7]}"] = (run / filename, f"{name} · {run.name}")
+        except (OSError, ValueError, KeyError):
+            continue
+    return versions
+
+
 def render_geoai_case() -> None:
     available = {name: _dataset_samples(dataset) for name, dataset in DATASETS.items()}
     default = next(name for name, samples in available.items() if samples)
-    experiments = {run.name: run / "forest.joblib" for run in list_experiments()}
+    experiments = _forest_versions()
     dataset_box, tile_box, model_box, *version_boxes = st.columns(
-        [1.1, .9, 1.05, 1] if experiments else [1, 1, 1]
+        [1.1, .8, 1.05, 1.15] if len(experiments) > 1 else [1, 1, 1]
     )
     name = dataset_box.selectbox("数据集", tuple(DATASETS), index=tuple(DATASETS).index(default), key="geoai-dataset")
     dataset, samples = DATASETS[name], available[name]
     requested = st.query_params.get("forest", "")
     experiment = None
-    if experiments and dataset.scheme is not SYNTHETIC:
-        versions = ("", *experiments)
+    if version_boxes and dataset.scheme is not SYNTHETIC:
+        versions = tuple(experiments)
         version = version_boxes[0].selectbox(
             "随机森林版本", versions, index=versions.index(requested) if requested in experiments else 0,
-            format_func=lambda value: f"训练实验 {value}" if value else "巴黎基线",
+            format_func=lambda value: experiments[value][1],
         )
-        experiment = experiments.get(version)
+        experiment = experiments[version][0]
     selected = _select_models(model_box, dataset.scheme is SYNTHETIC, experiment)
     if not samples:
         st.info(f"请在项目目录运行 `conda run -n case python -m {dataset.setup_module}` 准备此数据集。")
@@ -216,7 +236,7 @@ def render_geoai_case() -> None:
                 if shanghai:
                     st.caption("OpenEarthMap 曾收录 SpaceNet 上海影像。上海用作应用测试，留出对照可选择休斯敦或帕卢。")
                 if RF in outputs and experiment:
-                    st.caption(f"随机森林使用训练实验 {experiment.parent.name}。")
+                    st.caption(f"随机森林使用 {experiments[version][1]}。")
                 comparing = len(outputs) > 1
                 if comparing:
                     _render_comparison(image, reference, outputs, scheme)
@@ -387,7 +407,7 @@ def _render_comparison(image, reference, outputs, scheme):
         columns[1].image(palette[reference], caption="数据集参考标签")
     for column, (name, (labels, _, _)) in zip(columns[-len(outputs):], outputs.items()):
         column.image(palette[labels], caption=name)
-    st.caption("随机森林是本地迭代基线，FasterSeg 是预训练参照。")
+    st.caption("随机森林使用当前选择的本地版本，FasterSeg 使用固定的预训练权重。")
 
 
 def _render_predictions(image, labels, reference, valid, scheme, confidence):

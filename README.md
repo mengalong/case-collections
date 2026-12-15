@@ -1,6 +1,6 @@
 # AI工作实验台
 
-首页集中展示实验案例。首个案例「GeoAI遥感智能解译」支持像素检查、地物分类、建筑轮廓提取、精度评估和 GIS 导出。案例页右上角可进入「随机森林训练」。
+首页集中展示实验案例。首个案例「GeoAI遥感智能解译」支持像素检查、地物分类、建筑轮廓提取、精度评估和 GIS 导出。案例页右上角可进入「算法优化实验室」。
 
 ## 本地运行
 
@@ -13,7 +13,7 @@ conda run -n case python -m scripts.oem
 conda run -n case streamlit run app.py --server.address 127.0.0.1
 ```
 
-从首页案例目录进入 [GeoAI遥感智能解译](http://127.0.0.1:8501/?case=geoai)。在「数据集」中选择巴黎验证集、巴黎留出测试、休斯敦、帕卢、上海或合成教学样本。超过四张影像的数据集使用可搜索的瓦片下拉框。页面会自动识别，并在有参考标签时计算精度。「识别模型」默认勾选所有已准备好的模型，取消任一勾选后只运行保留的模型。第三条命令下载和校验巴黎数据，约 46 MB。
+从首页案例目录进入 [GeoAI遥感智能解译](http://127.0.0.1:8501/?case=geoai)。在「数据集」中选择巴黎验证集、多城市验证集、巴黎留出测试、休斯敦、帕卢、上海或合成教学样本。超过四张影像的数据集使用可搜索的瓦片下拉框。页面会自动识别，并在有参考标签时计算精度。「识别模型」默认勾选所有已准备好的模型，取消任一勾选后只运行保留的模型。第三条命令下载和校验巴黎数据，约 46 MB。
 
 - **识别结果**显示分类叠加、错分、模型对照、地物统计与像素精度。勾选两个模型时，整体精度并列显示模型数值与百分点差值。地物表按类别并列展示预测像素、估算面积、占比和 IoU。展开「详细解释」可查看公式、读数方法、各模型的建筑像素计算示例和混淆矩阵。估算面积时，系统数一数模型把多少格认成了建筑、道路等地物。给模型打分时，只核对有参考标注的格子。真实数据集的 mIoU 按参考标注中出现的类别取平均，选择几种模型都使用同一口径。上海按建筑与非建筑两类评估。
 - **复核与导出**按四邻域提取建筑掩膜的连通区域，支持过滤小区域和简化面。选择编号即可定位轮廓，并标记保留或排除。可下载全部候选，或仅下载标记为保留的建筑面。真实影像导出 WGS84 GeoJSON，合成影像导出像素轮廓 JSON。交互地图加载 Leaflet 前端资源时需要联网。
@@ -24,7 +24,7 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 
 数据来自 [OpenEarthMap 数据集](https://zenodo.org/records/7223446)的[巴黎子集镜像](https://huggingface.co/datasets/remote-sensing-ense3-grenoble-inp/openearthmap-paris)，影像来源、类别和授权详见 [OpenEarthMap 官方说明](https://open-earth-map.org/overview_oem)。下载脚本固定镜像版本，按文件大小和 SHA-256 校验，数据保存在 Git 忽略的 `.local/oem/`。镜像数据卡标注 CC BY-NC-SA 4.0，使用前以数据来源的授权条件为准。
 
-样本沿用子集附带的训练、验证和测试清单。训练使用 8 张影像，按 RGB、邻域均值、纹理和梯度提取像素特征。验证保留 7 张独立瓦片，先整图预测再与标签对齐。标签 0 为未标注，排除出训练和评估。巴黎留出测试提供 8 张公开原图，可以查看分类预测和地物统计。所用数据源未提供这些影像的测试标签。各组瓦片编号和训练细节见[随机森林训练实战](docs/random-forest-training.md)。
+巴黎基线沿用子集附带的训练、验证和测试清单。训练使用 8 张影像，按 RGB、邻域均值、纹理和梯度提取像素特征。验证保留 7 张独立瓦片，先整图预测再与标签对齐。标签 0 为未标注，排除出训练和评估。巴黎留出测试提供 8 张公开原图，可以查看分类预测和地物统计。所用数据源未提供这些影像的测试标签。各组瓦片编号和训练细节见[随机森林训练实战](docs/random-forest-training.md)。
 
 随机森林保存在 `.local/models/oem-paris-rf-<指纹>.joblib`。文件包含已训练的树、训练瓦片及其影像和标注的 SHA-256、训练代码指纹和依赖版本。配置与数据一致时复用现有文件。指纹变化时会使用新的文件名，保留原来的基线。可运行 `conda run -n case python -m scripts.save_forest` 主动保存或核对加载，命令会输出模型文件路径。这个目录只用于项目在本机生成的模型。
 
@@ -38,15 +38,25 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 | paris_14 | 46.82% | 30.93% | 43.43% | 60.56% |
 | paris_23 | 25.05% | 14.19% | 25.43% | 40.55% |
 
-## 训练与优化随机森林
+## 算法优化实验室
 
-打开 [随机森林训练](http://127.0.0.1:8501/?case=geoai&view=training)，调整树的数量、最大深度、叶节点样本数、采样预算、类别权重和随机种子。启用策略对比后，会以同一份验证集评估手动配置以及分别修改采样、类别权重和树数的候选。界面展示采样、建树进度、逐瓦片验证和选模结果。
+先按上文准备巴黎数据。下面的第一条命令补齐 7 个城市的 49 对影像和标注，后两条准备固定的 FasterSeg 对照和外地测试图。已有的校验通过的文件可以复用。
 
 ```bash
-conda run -n case python -m scripts.train_forest --compare --objective miou
+conda run -n case python -m scripts.oem_multicity
+conda run -n case python -m pip install -r requirements-fasterseg.txt
+conda run -n case python -m scripts.fasterseg
 ```
 
-获选模型和完整报告保存在 `.local/models/experiments/`。工作台的「随机森林版本」可以切换巴黎基线和已保存的实验。训练原理、参数作用、数据划分和代码阅读路径见[随机森林训练实战](docs/random-forest-training.md)。
+打开[算法优化实验室](http://127.0.0.1:8501/?case=geoai&view=training)，选择 8 城市、特征组合对比，勾选多尺度、颜色和纹理，点击「开始训练 · 8 组」。系统自动采样、训练、选模，并与巴黎原始随机森林、FasterSeg 比较。启用留出测试后，只有获选模型和对照模型会在休斯敦、帕卢复测。命令行执行同一实验的方法如下。
+
+```bash
+conda run -n case python -m scripts.train_forest --multicity --grid --controls --holdout
+```
+
+50 张训练影像覆盖巴黎、奥斯汀、东京、维也纳、墨尔本、阿克拉、里约热内卢与亚琛。14 张验证图用于选模型。新影像取自 [OpenEarthMap 官方压缩包](https://zenodo.org/records/7223446)，脚本按字节范围读取约 103 MB，校验每个文件的 SHA-256。各城市影像来源与使用条件见[官方署名表](https://open-earth-map.org/attribution.html)。
+
+每次训练都将各候选模型和报告保存到 `.local/models/experiments/<实验编号>/`。解译页的「随机森林版本」可切换巴黎基线、获选模型和其他候选。新模型不会覆盖基线。实际实验结果、采样方法、特征计算及对照限制见[随机森林训练实战](docs/random-forest-training.md)。
 
 ## FasterSeg 与随机森林对照
 

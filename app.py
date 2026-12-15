@@ -14,7 +14,7 @@ from case_core.oem_data import DATA_DIR, VALIDATION_TILES, tile_files
 
 
 SITE_NAME = "AI工作实验台"
-TRAINING_TITLE = "随机森林训练"
+TRAINING_TITLE = "算法优化实验室"
 
 
 def case_url(case: CaseDefinition, **params: str) -> str:
