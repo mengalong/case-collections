@@ -1,32 +1,36 @@
 from __future__ import annotations
 
-import json
+from importlib.util import find_spec
 from time import perf_counter
 
 import cv2
-import folium
 import numpy as np
 import pandas as pd
+import rasterio
 import streamlit as st
 from PIL import Image, ImageDraw
 from rasterio.errors import RasterioError
-from shapely.geometry import mapping
+from rasterio.windows import Window
 
-from .annotation_lab import render_annotation_lab
+from .annotation_lab import render_annotation_lab, saved_outline
 from .fasterseg import ASSETS, MODEL_DIR, TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
 from .forest_checkpoint import load_or_train_forest
+from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, evaluate, percent, render_pixel_stats
+from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
 from .oem_data import DATA_DIR, TRAIN_TILES, VALIDATION_TILES, tile_files
-from .sample_scene import CLASS_COLORS, CLASS_NAMES, build_scene
+from .sample_scene import build_scene
 from .segmentation import (
-    OEM_BUILDING, OEM_COLORS, OEM_NAMES, WGS84, boundary_f1, building_features, confusion,
-    predict_oem, read_oem_image, read_oem_labels, scores,
+    OEM_BUILDING, OEM_COLORS, OEM_NAMES, predict_oem, read_oem_image, read_oem_labels,
 )
+from .spacenet import SAMPLES, read_footprints, read_shanghai_image, sample_files
 
 
 RF = "随机森林"
 FASTERSEG = "FasterSeg"
 COMPARE = "并排对照"
+SHANGHAI_SCENE = "上海建筑提取"
+DEMO_SAMPLE = "合成教学样本"
 
 
 def _signature(paths):
@@ -34,8 +38,14 @@ def _signature(paths):
 
 
 @st.cache_data(show_spinner=False)
-def _raster(path, signature):
-    return read_oem_image(path)
+def _raster(path, signature, shanghai=False):
+    return read_shanghai_image(path) if shanghai else read_oem_image(path)
+
+
+@st.cache_data(show_spinner=False)
+def _reference(path, signature, image_path, image_signature, shanghai=False):
+    raster = _raster(image_path, image_signature, shanghai)
+    return read_footprints(path, raster) if shanghai else (read_oem_labels(path, raster), None)
 
 
 @st.cache_resource(show_spinner="正在准备本地随机森林模型…")
@@ -44,9 +54,8 @@ def _oem_model(root, signature):
 
 
 @st.cache_data(show_spinner="正在从 RGB 影像推理…")
-def _prediction(root, tile_id, image_signature, training_signature):
-    image_path, _ = tile_files(root, tile_id)
-    raster = _raster(image_path, image_signature)
+def _prediction(image_path, image_signature, training_signature, shanghai=False):
+    raster = _raster(image_path, image_signature, shanghai)
     model = _oem_model(DATA_DIR, training_signature)
     start = perf_counter()
     prediction, confidence = predict_oem(model, raster)
@@ -59,8 +68,8 @@ def _fasterseg_model(signature):
 
 
 @st.cache_data(show_spinner="FasterSeg 正在从 RGB 影像推理…")
-def _fasterseg_prediction(root, tile_id, image_signature, model_signature):
-    raster = _raster(tile_files(root, tile_id)[0], image_signature)
+def _fasterseg_prediction(image_path, image_signature, model_signature, shanghai=False):
+    raster = _raster(image_path, image_signature, shanghai)
     model = _fasterseg_model(model_signature)
     start = perf_counter()
     prediction, confidence = predict_fasterseg(model, raster)
@@ -71,79 +80,141 @@ def _sample_name(tile):
     return f"{tile} · 独立测试" if tile in TEST_TILES else tile
 
 
+def _run_identification(mode, image_path, signature, image, shanghai):
+    if image_path is None:
+        return "颜色规则演示", {"颜色规则演示": (_infer_labels(image), None, None)}, {}
+    models = (RF, FASTERSEG) if mode == COMPARE else (mode,)
+    required = {
+        RF: ([path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)], "scripts.oem"),
+        FASTERSEG: ([MODEL_DIR / name for name in ASSETS], "scripts.fasterseg"),
+    }
+    missing = [required[name][1] for name in models if not all(path.is_file() for path in required[name][0])]
+    if missing:
+        commands = "；".join(f"conda run -n case python -m {script}" for script in missing)
+        raise ValueError(f"模型数据尚未准备。请在项目目录运行 {commands}")
+    if FASTERSEG in models and find_spec("torch") is None:
+        raise ValueError("请在项目目录运行 `conda run -n case python -m pip install -r requirements-fasterseg.txt` 安装 FasterSeg 依赖。")
+    engines = {RF: _prediction, FASTERSEG: _fasterseg_prediction}
+    fingerprints = {name: _signature(required[name][0]) for name in models}
+    outputs = {}
+    for name in models:
+        labels, confidence, elapsed = engines[name](image_path, signature, fingerprints[name], shanghai)
+        if shanghai:
+            labels, confidence = (labels == OEM_BUILDING).astype(np.uint8), None
+        outputs[name] = labels, confidence, elapsed
+    return mode, outputs, fingerprints
+
+
 def render_geoai_case(case) -> None:
-    st.title(case.name + "实验平台")
-    tiles = {
+    scene_name = st.session_state.get("geoai-scene", "多类别地物解译")
+    st.html(
+        '<nav class="case-crumb" aria-label="面包屑导航">'
+        '<a href="./" target="_self">案例集</a><span aria-hidden="true">/</span>'
+        '<a href="?case=geoai" target="_self">GeoAI 工作台</a><span aria-hidden="true">/</span>'
+        f'<span aria-current="location">{scene_name}</span></nav>'
+    )
+    st.title("GeoAI 影像解译工作台")
+    scene_box, source_box, model_box = st.columns([1, 1.22, 1])
+    scene_name = scene_box.selectbox("业务场景", ["多类别地物解译", SHANGHAI_SCENE], key="geoai-scene")
+    shanghai = scene_name == SHANGHAI_SCENE
+    oem_tiles = {
         tile: root for root, names in ((DATA_DIR, VALIDATION_TILES), (TEST_DIR, TEST_TILES))
         for tile in names if tile_files(root, tile)[0].is_file()
     }
-    source = st.selectbox("影像样本", [*tiles, "合成教学样本"], key="geoai-source", format_func=_sample_name)
-    version = st.radio("实验", ["V1.0 · 技术原理", "V2.0 · 智能解译", "手动标注 · 轮廓转像素"], horizontal=True)
-    manual = version.startswith("手动标注")
-    try:
-        if source in tiles:
-            root = tiles[source]
-            image_path, label_path = tile_files(root, source)
-            signature = _signature((image_path,))
-            raster = _raster(image_path, signature)
-            independent = source in TEST_TILES
-            st.caption("OpenEarthMap · 独立测试瓦片" if independent else "OpenEarthMap · 巴黎 · 验证瓦片")
-            if manual:
-                render_annotation_lab(raster.image, source)
-                return
-            if version.startswith("V1"):
-                render_v1(raster.image, raster)
-                return
-            reference = read_oem_labels(label_path, raster) if label_path.is_file() else None
-            mode = st.radio("识别模型", [RF, FASTERSEG, COMPARE], index=2 if independent else 0,
-                            horizontal=True, key=f"oem-model-{independent}")
-            if not independent and mode != RF:
-                st.info("巴黎样本用于功能演示。FasterSeg 使用过 OpenEarthMap 验证集，模型比较请选独立测试瓦片。")
-            required = {
-                RF: ([path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)], "scripts.oem"),
-                FASTERSEG: ([MODEL_DIR / name for name in ASSETS], "scripts.fasterseg"),
-            }
-            models = (RF, FASTERSEG) if mode == COMPARE else (mode,)
-            missing = [required[name][1] for name in models if not all(path.is_file() for path in required[name][0])]
-            if missing:
-                for script in missing:
-                    st.info(f"请先在项目目录运行 `conda run -n case python -m {script}`。")
-                if reference is not None:
-                    _render_original_annotations(raster, reference, label_path)
-                return
-            engines = {RF: _prediction, FASTERSEG: _fasterseg_prediction}
-            outputs = {name: engines[name](root, source, signature, _signature(required[name][0])) for name in models}
-            if mode == COMPARE:
-                _render_comparison(raster, reference, outputs)
-                detail = st.selectbox("查看识别详情与导出", [FASTERSEG, RF])
-            else:
-                detail = mode
-            prediction, confidence, elapsed = outputs[detail]
-            desc = f"用 {len(TRAIN_TILES)} 张巴黎训练瓦片拟合" if detail == RF else "来自 OpenEarthMap 官方预训练权重"
-            st.caption(f"{detail} · {desc} · 当前瓦片 RGB 推理耗时 {elapsed:.2f} 秒")
-            export_source = source if detail == RF else f"{source}_fasterseg"
-            render_v2(raster.image, prediction, reference, OEM_NAMES, OEM_COLORS, OEM_BUILDING,
-                      raster=raster, confidence=confidence, source=export_source, reference_path=label_path,
-                      reference_only=independent or mode == COMPARE)
+    if shanghai:
+        samples = [tile for tile in SAMPLES if all(path.is_file() for path in sample_files(tile))]
+        if not samples:
+            st.info("请在项目目录运行 `conda run -n case python -m scripts.shanghai` 下载上海影像与建筑标注。")
             return
-
-        st.caption("合成教学样本 · 固定随机种子")
-        if not tiles:
-            st.info("运行 `conda run -n case python -m scripts.oem` 下载真实影像，刷新后可在上方选择巴黎验证瓦片。")
-        scene = build_scene()
-        if manual:
-            render_annotation_lab(scene.image, source)
-        elif version.startswith("V1"):
-            render_v1(scene.image, resolution_m=scene.resolution_m)
+        source = source_box.selectbox("影像样本", samples, key="geoai-shanghai-source")
+    else:
+        source = source_box.selectbox("影像样本", [*oem_tiles, DEMO_SAMPLE], key="geoai-source", format_func=_sample_name)
+    if source == DEMO_SAMPLE:
+        selected = "颜色规则演示"
+        model_box.selectbox("识别模型", [selected], disabled=True)
+    else:
+        can_compare = all((MODEL_DIR / name).is_file() for name in ASSETS) and find_spec("torch") is not None
+        selected = model_box.selectbox("识别模型", [COMPARE, FASTERSEG, RF],
+                                       index=0 if can_compare else 2, key=f"model-option:{scene_name}")
+    try:
+        resolution = None
+        image_path = label_path = raster = reference = reference_outlines = None
+        signature = ()
+        independent = source in TEST_TILES
+        if shanghai:
+            image_path, label_path = sample_files(source)
+            scheme = SHANGHAI
+            st.caption("SpaceNet 2 · 上海 WorldView-3 · 16 位 RGB 按波段第 2–98 百分位拉伸到 8 位供显示与模型使用。")
+            st.caption("两种现有模型只提取建筑类。OpenEarthMap 曾使用 SpaceNet 上海影像，此处结果用于场景演示。")
+        elif source in oem_tiles:
+            image_path, label_path = tile_files(oem_tiles[source], source)
+            scheme = OEM
+            st.caption("OpenEarthMap · 独立测试瓦片" if independent else "OpenEarthMap · 巴黎 · 验证瓦片")
         else:
-            st.caption("该样本使用颜色规则做演示。真实影像实验使用已训练的随机森林。")
-            render_v2(scene.image, _infer_labels(scene.image), scene.labels, CLASS_NAMES,
-                      [CLASS_COLORS[name] for name in CLASS_NAMES], 1, resolution_m=scene.resolution_m)
+            scheme = SYNTHETIC
+            scene = build_scene()
+            image, reference, resolution = scene.image, scene.labels, scene.resolution_m
+            st.caption("合成教学样本 · 固定随机种子 · 颜色规则演示")
+            if not oem_tiles:
+                st.info("运行 `conda run -n case python -m scripts.oem` 可添加真实影像。")
+        if image_path is not None:
+            signature = _signature((image_path,))
+            raster = _raster(image_path, signature, shanghai)
+            image = raster.image
+            if label_path.is_file():
+                reference, reference_outlines = _reference(
+                    label_path, _signature((label_path,)), image_path, signature, shanghai,
+                )
+        valid = raster.valid if raster is not None else np.ones(image.shape[:2], dtype=bool)
+        size = raster.pixel_size() if raster is not None else None
+        pixel_area = size[2] if size else resolution**2 if resolution else None
+        results, review, annotation, inspection = st.tabs(["识别结果", "复核与导出", "参考与标注", "像素检查"])
+        outputs, problem = {}, None
+        try:
+            mode, outputs, fingerprints = _run_identification(selected, image_path, signature, image, shanghai)
+        except (OSError, RasterioError, ValueError) as error:
+            problem = str(error)
+        with results:
+            if problem is not None:
+                st.warning(problem)
+            else:
+                if scheme is OEM and not independent and mode != RF:
+                    st.caption("巴黎瓦片用于演示。可选休斯敦或帕卢瓦片进行独立对照。")
+                if mode == COMPARE:
+                    _render_comparison(image, valid, reference, outputs, scheme)
+                    detail = st.selectbox("查看指标并用于复核的模型", [FASTERSEG, RF], key=f"geoai-results:{source}")
+                else:
+                    detail = mode
+                labels, confidence, elapsed = outputs[detail]
+                if elapsed is not None:
+                    st.caption(f"{detail} · 当前瓦片 RGB 推理耗时 {elapsed:.2f} 秒")
+                render_pixel_stats(labels, reference, valid, scheme, pixel_area,
+                                   reference_only=independent or shanghai or mode == COMPARE)
+                with st.expander("查看分类叠加、错分和置信度", expanded=mode != COMPARE):
+                    _render_predictions(image, labels, reference, valid, scheme, confidence)
+        with review:
+            if problem is not None:
+                st.info("准备识别模型后，这里会出现可复核的建筑候选。")
+            else:
+                st.caption(f"{source} · 建筑候选模型：{detail}")
+                export_source = f"{source}_fasterseg" if detail == FASTERSEG else source
+                model_signature = fingerprints.get(detail, ())
+                render_review(image, labels, reference, valid, scheme.building, raster=raster,
+                              pixel_area=pixel_area, source=export_source, review_key=(source, signature, model_signature),
+                              model_name=detail, manual_outline=saved_outline(source), reference_outlines=reference_outlines)
+        with annotation:
+            if shanghai and reference is not None:
+                _render_shanghai_reference(raster, reference, reference_outlines, label_path)
+            elif reference is not None and raster is not None:
+                _render_original_annotations(raster, reference, label_path)
+            render_annotation_lab(image, source, scheme.building)
+        with inspection:
+            render_v1(image, raster, resolution, source_path=image_path if shanghai else None)
     except (OSError, RasterioError, ValueError) as error:
         st.error(f"读取或处理实验数据失败：{error}")
 
 
-def render_v1(image, raster=None, resolution_m=None):
+def render_v1(image, raster=None, resolution_m=None, *, source_path=None):
     st.subheader("从 RGB 像素到边缘")
     gray = rgb_to_gray(image)
     height, width = gray.shape
@@ -169,6 +240,10 @@ def render_v1(image, raster=None, resolution_m=None):
     col = int(inputs[1].number_input("列", 0, width - 1, width // 2, key=f"pixel-col-{width}"))
     window = inputs[2].selectbox("邻域大小", [3, 5, 9], format_func=lambda value: f"{value} × {value}")
     red, green, blue = map(int, image[row, col])
+    if source_path is not None:
+        with rasterio.open(source_path) as source:
+            raw_pixel = source.read(window=Window(col, row, 1, 1))[:, 0, 0].tolist()
+        st.caption(f"原始 16 位 RGB {tuple(raw_pixel)}。下式与边缘图使用拉伸后的 8 位 RGB。")
     st.code(f"Gray = 0.299 × {red} + 0.587 × {green} + 0.114 × {blue} ≈ {gray[row, col]}", language="text")
     lonlat = raster.lonlat(row, col) if raster else None
     if lonlat:
@@ -249,72 +324,38 @@ def _render_original_annotations(raster, reference, label_path):
         )
 
 
-def _feature_collection(features, geographic):
-    return {
-        "type": "FeatureCollection",
-        "features": [
-            {"type": "Feature", "properties": properties, "geometry": mapping(world if geographic else pixel)}
-            for pixel, world, properties in features
-        ],
-    }
+def _render_shanghai_reference(raster, reference, outlines, label_path):
+    st.subheader("SpaceNet 建筑参考标注")
+    original, mask = st.columns(2)
+    original.image(draw_outlines(raster.image, [(outlines, (80, 235, 133), 2)]), caption="原始建筑参考轮廓")
+    mask.image(np.asarray(SHANGHAI.colors, dtype=np.uint8)[reference], caption="栅格化参考 · 0 非建筑，1 建筑")
+    st.caption(f"参考建筑面共 {len(outlines)} 个。按像素中心栅格化到原图网格，用于和模型预测逐像素比较。")
+    st.download_button("下载原始建筑 GeoJSON", label_path.read_bytes(), file_name=label_path.name,
+                       mime="application/geo+json", on_click="ignore")
 
 
-def _draw_outlines(image, layers):
-    result = Image.fromarray(image)
-    draw = ImageDraw.Draw(result)
-    for features, color in layers:
-        for pixel, _, _ in features:
-            polygons = pixel.geoms if pixel.geom_type == "MultiPolygon" else [pixel]
-            for polygon in polygons:
-                for ring in (polygon.exterior, *polygon.interiors):
-                    draw.line(list(ring.coords), fill=color, width=2)
-    return result
-
-
-def _map(image, raster, predicted, reference):
-    west, south, east, north = raster.bounds
-    bounds = [[south, west], [north, east]]
-    map_view = folium.Map(tiles=None, control_scale=True, zoom_snap=0.25)
-    folium.raster_layers.ImageOverlay(image, bounds=bounds, name="原始影像").add_to(map_view)
-    for layer, name, color in ((predicted, "预测建筑", "#ef4444"), (reference, "参考建筑", "#4ade80")):
-        if layer:
-            folium.GeoJson(_feature_collection(layer, True), name=name,
-                           style_function=lambda _, color=color: {"color": color, "weight": 2, "fillOpacity": 0.06},
-                           tooltip=folium.GeoJsonTooltip(fields=["id", "area_m2", "perimeter_m"],
-                                                          aliases=["编号", "面积（m²）", "周长（m）"])).add_to(map_view)
-    map_view.fit_bounds(bounds)
-    folium.LayerControl(collapsed=False).add_to(map_view)
-    st.iframe(map_view.get_root().render(), height=520)
-
-
-def _format_score(value):
-    return f"{value:.2%}" if value is not None and np.isfinite(value) else "—"
-
-
-def _render_comparison(raster, reference, outputs):
+def _render_comparison(image, valid, reference, outputs, scheme):
     st.subheader("同一张影像的模型对照")
-    palette = np.asarray(OEM_COLORS, dtype=np.uint8)
+    palette = np.asarray(scheme.colors, dtype=np.uint8)
     columns = st.columns(4 if reference is not None else 3)
-    columns[0].image(raster.image, caption="原始影像")
+    columns[0].image(image, caption="原始影像")
     if reference is not None:
-        columns[1].image(palette[reference], caption="人工标注")
+        columns[1].image(palette[reference], caption="数据集参考标签")
     for column, (name, (labels, _, _)) in zip(columns[-2:], outputs.items()):
         column.image(palette[labels], caption=name)
     if reference is None:
-        st.caption("当前影像缺少人工标注，只能做视觉对照。")
+        st.caption("当前影像缺少人工标注，可直接对照模型图层。")
         return
 
     metrics = {}
     for name, (labels, _, _) in outputs.items():
-        matrix = confusion(labels, reference, raster.valid, len(OEM_NAMES), ignore=0)
-        measured = scores(matrix, OEM_BUILDING, ignore=0, reference_only=True)
+        _, result = evaluate(labels, reference, valid, scheme, reference_only=True)
         metrics[name] = (
-            measured["accuracy"], measured["miou"], measured["iou"][OEM_BUILDING], measured["f1"],
-            boundary_f1(labels == OEM_BUILDING, reference == OEM_BUILDING, raster.valid & (reference != 0)),
+            result["accuracy"], result["miou"], result["iou"][scheme.building], result["f1"], result["boundary_f1"],
         )
     rows = pd.DataFrame({
         "指标": ["像素准确率", "mIoU", "建筑 IoU", "建筑 F1", "建筑边界 F1"],
-        **{name: [_format_score(value) for value in values] for name, values in metrics.items()},
+        **{name: [percent(value) for value in values] for name, values in metrics.items()},
         "FasterSeg − 随机森林": [
             f"{(faster - forest) * 100:+.2f} 个百分点"
             if faster is not None and forest is not None and np.isfinite(faster) and np.isfinite(forest) else "—"
@@ -322,88 +363,34 @@ def _render_comparison(raster, reference, outputs):
         ],
     })
     st.dataframe(rows, hide_index=True)
-    st.caption("两种模型使用同一份人工标注。mIoU 对标注中出现的类别取平均，未标注像素不参与评估。")
+    st.caption("两种模型使用同一份参考标签。mIoU 对有参考标注的类别取平均。")
 
 
-def render_v2(image, labels, reference, names, colors, building_id, *, raster=None,
-              confidence=None, source="synthetic", resolution_m=None, reference_path=None, reference_only=False):
-    st.subheader("从地物分类到建筑物轮廓")
-    valid = raster.valid if raster is not None else np.ones(labels.shape, dtype=bool)
-    palette = np.asarray(colors, dtype=np.uint8)
+def _render_predictions(image, labels, reference, valid, scheme, confidence):
+    st.subheader("分类图层与误差")
+    palette = np.asarray(scheme.colors, dtype=np.uint8)
     colored = palette[labels]
     alpha = st.slider("分类叠加透明度", 0.0, 1.0, 0.45, 0.05)
     overlay = (image * (1 - alpha) + colored * alpha).astype(np.uint8)
     original, classified, blended = st.columns(3)
     original.image(image, caption="原始影像")
-    classified.image(colored, caption="地物分类")
+    classified.image(colored, caption="模型分类")
     blended.image(np.where(valid[..., None], overlay, image), caption="分类叠加")
-    st.markdown(" · ".join(f'<span style="color:rgb{tuple(rgb)}">■</span> {name}' for name, rgb in zip(names, colors)),
+    st.markdown(" · ".join(f'<span style="color:rgb{rgb}">■</span> {name}' for name, rgb in zip(scheme.names, scheme.colors)),
                 unsafe_allow_html=True)
 
-    known = valid & (reference != 0) if raster is not None and reference is not None else valid
     if reference is not None:
-        comparison = st.columns(3 if confidence is not None else 2)
-        comparison[0].image(palette[reference], caption="人工标注" if raster else "合成参考")
+        known = valid & (reference != scheme.ignore) if scheme.ignore is not None else valid
+        columns = st.columns(3 if confidence is not None else 2)
+        columns[0].image(palette[reference], caption="参考标签")
         differences = (image * 0.35).astype(np.uint8)
         incorrect = known & (labels != reference)
         differences[incorrect] = (251, 191, 36)
-        differences[incorrect & (reference == building_id)] = (192, 132, 252)
-        comparison[1].image(differences, caption="错分（黄）· 漏分建筑（紫）")
+        differences[incorrect & (reference == scheme.building)] = (192, 132, 252)
+        columns[1].image(differences, caption="错分（黄）· 漏分建筑（紫）")
         if confidence is not None:
             heat = cv2.applyColorMap((confidence * 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
-            comparison[2].image(heat[..., ::-1], caption="最高类别概率（深色低、亮色高）")
-        if reference_path is not None:
-            _render_original_annotations(raster, reference, reference_path)
-
-    st.markdown("#### 建筑轮廓")
-    controls = st.columns(2)
-    minimum = controls[0].slider("最小连通区域（像素）", 1, 500, 60)
-    tolerance = controls[1].slider("轮廓简化容差（像素）", 0.0, 4.0, 0.7, 0.1)
-    size = raster.pixel_size() if raster is not None else None
-    pixel_area = size[2] if size else resolution_m**2 if resolution_m else None
-    predicted = building_features((labels == building_id) & valid, minimum, tolerance, raster, pixel_area)
-    refs = building_features((reference == building_id) & valid, minimum, tolerance, raster, pixel_area) if reference is not None else []
-    show_ref = st.checkbox("显示参考建筑轮廓", value=True) if reference is not None else False
-    outlines, details = st.columns([1.2, 1])
-    outlines.image(_draw_outlines(image, [(predicted, (255, 65, 65)), (refs if show_ref else [], (80, 235, 133))]),
-                   caption="预测轮廓（红）· 参考轮廓（绿）")
-    details.metric("预测建筑连通区域", len(predicted))
-    if predicted:
-        details.dataframe(pd.DataFrame([properties for _, _, properties in predicted]).rename(columns={
-            "id": "编号", "pixels": "像素数", "area_m2": "面积（m²）", "perimeter_m": "周长（m）",
-        }), hide_index=True)
-    geographic = raster is not None and raster.crs is not None
-    collection = _feature_collection(predicted, geographic)
-    if not geographic:
-        collection["coordinate_space"] = "image_pixels_xy_origin_top_left"
-    suffix = "geojson" if geographic else "json"
-    details.download_button("下载 WGS84 GeoJSON" if geographic else "下载像素轮廓 JSON",
-                            json.dumps(collection, allow_nan=False), file_name=f"{source}_buildings.{suffix}",
-                            mime="application/geo+json" if geographic else "application/json")
-    if geographic and raster.crs == WGS84 and not (raster.transform.b or raster.transform.d):
-        if st.checkbox("打开 GIS 图层地图"):
-            _map(image, raster, predicted, refs if show_ref else [])
-
-    st.markdown("#### 地物统计与像素精度")
-    counts = np.bincount(labels[valid], minlength=len(names))
-    rows = pd.DataFrame({"地物": names, "预测像素": counts})
-    if pixel_area is not None:
-        rows["估算面积（m²）"] = (counts * pixel_area).round(1)
-    if counts.sum():
-        rows["占比"] = [_format_score(value / counts.sum()) for value in counts]
-    if reference is not None:
-        ignore = 0 if raster is not None else None
-        result = scores(confusion(labels, reference, valid, len(names), ignore), building_id, ignore,
-                        reference_only=reference_only)
-        rows["IoU"] = [_format_score(value) for value in result["iou"]]
-        for column, (title, value) in zip(st.columns(7), (
-            ("像素准确率", result["accuracy"]), ("mIoU", result["miou"]), ("建筑 IoU", result["iou"][building_id]),
-            ("建筑 Precision", result["precision"]), ("建筑 Recall", result["recall"]), ("建筑 F1", result["f1"]),
-            ("边界 F1", boundary_f1(labels == building_id, reference == building_id, known)),
-        )):
-            column.metric(title, _format_score(value))
-        st.caption(f"当前瓦片有 {result['pixels']:,} 个像素参与评估。真实影像的未标注像素不计入。指标基于矢量化前的预测掩膜，边界 F1 的匹配距离为 2 像素。")
-    st.dataframe(rows[(rows["预测像素"] > 0) | (rows.get("IoU", "—") != "—")], hide_index=True)
+            columns[2].image(heat[..., ::-1], caption="最高类别概率（深色低、亮色高）")
 
 
 def _infer_labels(image):

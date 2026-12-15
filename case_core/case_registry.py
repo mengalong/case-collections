@@ -18,8 +18,8 @@ CASES = (
         case_id="geoai",
         name="GeoAI 遥感智能解译",
         icon="🗺️",
-        stage="V1.0 · V2.0",
-        description="从 RGB 像素到地物分类和建筑物轮廓的完整实验流程。",
+        stage="工作台",
+        description="多类别地物解译与上海建筑提取，支持从影像检查到建筑复核和导出。",
         capabilities=("pixel-inspection", "image-processing", "semantic-segmentation", "building-vectorization"),
     ),
 )

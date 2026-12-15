@@ -54,7 +54,7 @@ _editor = st.components.v2.component(
 )
 
 
-def rasterize_building(vertices, image_shape):
+def rasterize_building(vertices, image_shape, building=OEM_BUILDING):
     """将图像坐标中的建筑面烧写到与原图相同大小的类别网格。"""
     height, width = image_shape
     if not isinstance(vertices, list) or not 3 <= len(vertices) <= MAX_VERTICES:
@@ -71,7 +71,7 @@ def rasterize_building(vertices, image_shape):
     if not polygon.is_valid or polygon.area == 0:
         raise ValueError("轮廓需要围成一个面，边线不能交叉。请撤销或清空后重画。")
     labels = rasterize(
-        [(polygon, OEM_BUILDING)], out_shape=(height, width), transform=Affine.identity(),
+        [(polygon, building)], out_shape=(height, width), transform=Affine.identity(),
         fill=0, all_touched=False, dtype="uint8",
     )
     return labels
@@ -84,7 +84,7 @@ def _image_url(image):
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-def _boundary_detail(labels, vertices):
+def _boundary_detail(labels, vertices, building):
     height, width = labels.shape
     x, y = vertices[0]
     center_col, center_row = min(int(x), width - 1), min(int(y), height - 1)
@@ -93,7 +93,7 @@ def _boundary_detail(labels, vertices):
     tile = labels[rows.start:rows.stop, columns.start:columns.stop]
     scale = 40
     image = np.full((*tile.shape, 3), (33, 40, 48), dtype=np.uint8)
-    image[tile == OEM_BUILDING] = BUILDING_COLOR
+    image[tile == building] = BUILDING_COLOR
     zoom = Image.fromarray(image).resize((len(columns) * scale, len(rows) * scale), Image.Resampling.NEAREST)
     draw = ImageDraw.Draw(zoom)
     for row in range(len(rows)):
@@ -106,17 +106,25 @@ def _boundary_detail(labels, vertices):
     return zoom, pd.DataFrame(tile, index=rows, columns=columns)
 
 
-def render_annotation_lab(image, source):
+def saved_outline(source):
+    return st.session_state.get(f"geoai-draft:{source}", [])
+
+
+def render_annotation_lab(image, source, building):
     st.subheader("手动标注一栋建筑")
     st.write("沿屋顶边缘依次点击拐角，至少点三处，再按「闭合并生成标签」。")
     st.caption("也可以聚焦画布，用方向键移动光标，按空格添加顶点。按住 Shift 可以加快移动。")
     height, width = image.shape[:2]
     key = f"manual-outline-{source}"
-    saved = getattr(st.session_state.get(key), "vertices", None) or []
+    saved = saved_outline(source)
+
+    def store_outline():
+        st.session_state[f"geoai-draft:{source}"] = st.session_state[key].vertices or []
+
     drawing, result = st.columns(2)
     with drawing:
         editor = _editor(
-            key=key, default={"vertices": []}, on_vertices_change=lambda: None,
+            key=key, default={"vertices": saved}, on_vertices_change=store_outline,
             data={"image": _image_url(image), "width": width, "height": height,
                   "vertices": saved, "vertexLimit": MAX_VERTICES},
         )
@@ -127,21 +135,21 @@ def render_annotation_lab(image, source):
             st.info("闭合后会在这里看到栅格化结果。")
             return
         try:
-            labels = rasterize_building(vertices, (height, width))
+            labels = rasterize_building(vertices, (height, width), building)
         except ValueError as error:
             st.warning(str(error))
             return
-        mask = labels == OEM_BUILDING
+        mask = labels == building
         overlay = image.copy()
         overlay[mask] = np.rint(overlay[mask] * 0.4 + np.asarray(BUILDING_COLOR) * 0.6).astype(np.uint8)
         st.image(overlay, caption="手画轮廓生成的建筑标签叠加")
-        st.metric("标为建筑（编号 8）的像素", f"{mask.sum():,}")
+        st.metric(f"标为建筑（编号 {building}）的像素", f"{mask.sum():,}")
         if not mask.any():
             st.warning("这块轮廓太小，没有覆盖任何像素中心。")
 
     st.markdown("#### 边界放大与实际标签值")
-    st.caption("以你点下的第一个顶点为中心放大。黄线是手画轮廓，白点是像素中心。中心落在面内的像素写入 8，其余在这次练习中保留 0（未标注）。")
-    zoom, values = _boundary_detail(labels, vertices)
+    st.caption(f"以你点下的第一个顶点为中心放大。黄线是手画轮廓，白点是像素中心。中心落在面内的像素写入 {building}，其余像素保留 0（本次未圈选）。")
+    zoom, values = _boundary_detail(labels, vertices, building)
     preview, grid = st.columns(2)
     preview.image(zoom, caption="轮廓与像素网格", width="content")
     grid.dataframe(values)
