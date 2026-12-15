@@ -1,0 +1,100 @@
+[data-testid="stHeader"] { display: none; }
+.model-label { font-size: .875rem; line-height: 1.25rem; margin-bottom: -.3rem; }
+.block-container {
+    --lab-accent: #116966;
+    --lab-line: color-mix(in srgb, currentColor 14%, transparent);
+    padding-top: .8rem;
+    max-width: 1320px;
+}
+.lab-bar, .lab-bar ol, .lab-bar li, .lab-bar .lab-brand, .lab-bar .lab-action, .case-open {
+    display: flex;
+    align-items: center;
+}
+.lab-bar {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem 1rem;
+    min-height: 2.85rem;
+    padding-bottom: .65rem;
+    border-bottom: 1px solid var(--lab-line);
+}
+.lab-bar ol {
+    flex-wrap: wrap;
+    list-style: none;
+    gap: .4rem 0;
+    margin: 0;
+    padding: 0;
+}
+.lab-bar li { padding: 0; margin: 0; }
+.lab-bar li + li::before {
+    content: "";
+    width: .32rem;
+    height: .32rem;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+    opacity: .4;
+    margin: 0 1rem;
+}
+.lab-bar h1, .lab-bar a, .lab-bar a:visited {
+    color: inherit;
+    text-decoration: none;
+    font-size: 1rem;
+    line-height: 1.4;
+    margin: 0;
+    padding: 0;
+}
+.lab-bar h1 { font-weight: 650; }
+.lab-bar a:not(.lab-brand, .lab-action) { font-size: .92rem; opacity: .78; }
+.lab-bar a:hover { text-decoration: underline; }
+.lab-bar .lab-brand {
+    gap: .62rem;
+    font-weight: 750;
+    font-size: 1.12rem;
+}
+.lab-mark {
+    width: .66rem;
+    height: .66rem;
+    border-radius: 3px;
+    background: var(--lab-accent);
+    box-shadow: .8rem 0 #53b4a1, 0 .8rem #53b4a1, .8rem .8rem var(--lab-accent);
+    margin: 0 .8rem .8rem 0;
+}
+.lab-bar .lab-action, .lab-bar .lab-action:visited, .case-open {
+    font-size: .875rem;
+    font-weight: 600;
+    gap: .6rem;
+    border-radius: .45rem;
+    padding: .4rem .8rem;
+    background: var(--lab-accent);
+    color: white;
+    width: fit-content;
+}
+.lab-bar .lab-action:hover, .case-entry:hover .case-open {
+    background: #0c514f;
+    text-decoration: none;
+}
+.case-catalog h2 { font-size: 1.4rem; margin: .7rem 0 1rem; padding: 0; }
+.case-catalog .case-entry {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--lab-line);
+    border-radius: .85rem;
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+.case-entry:hover { border-color: var(--lab-accent); }
+.case-entry img { width: 36%; height: 14rem; object-fit: cover; }
+.case-entry div { padding: 1.7rem 2rem; }
+.case-entry h3 { font-size: 1.45rem; margin: 0; padding: 0; }
+.case-entry p { margin: .65rem 0 1.25rem; line-height: 1.65; opacity: .76; }
+@media (max-width: 720px) {
+    .lab-bar li + li::before { margin: 0 .65rem; }
+    .lab-bar .lab-brand { font-size: 1rem; }
+    .lab-bar h1 { font-size: .94rem; }
+    .case-entry { flex-direction: column; align-items: stretch; }
+    .case-entry img { width: 100%; height: 10rem; }
+    .case-entry div { padding: 1.15rem; }
+}

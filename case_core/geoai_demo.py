@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
-from html import escape
 from importlib.util import find_spec
 from pathlib import Path
 from time import perf_counter
@@ -125,7 +124,7 @@ def _select_models(column, synthetic, experiment):
         RF: "运行 `conda run -n case python -m scripts.oem` 准备随机森林所需数据。",
         FASTERSEG: "安装 `requirements-fasterseg.txt` 中的依赖，并运行 `conda run -n case python -m scripts.fasterseg` 准备权重。",
     }
-    column.markdown("识别模型")
+    column.html('<div class="model-label">识别模型</div>')
     selected = {}
     for cell, (name, paths) in zip(column.columns(2), inputs.items()):
         ready = all(path.is_file() for path in paths) and (name != FASTERSEG or find_spec("torch") is not None)
@@ -150,31 +149,25 @@ def _run_identification(image_path, signature, image, shanghai, selected, experi
     return outputs, fingerprints
 
 
-def render_geoai_case(case) -> None:
+def render_geoai_case() -> None:
     available = {name: _dataset_samples(dataset) for name, dataset in DATASETS.items()}
     default = next(name for name, samples in available.items() if samples)
-    current = st.session_state.get("geoai-dataset", default)
-    st.html(
-        '<nav class="case-top" aria-label="面包屑导航">'
-        '<a href="./" target="_self">案例集</a><span class="case-divider" aria-hidden="true">/</span>'
-        '<h1 class="case-title">GeoAI 影像解译工作台</h1><span class="case-divider" aria-hidden="true">/</span>'
-        f'<span class="case-location" aria-current="location">{escape(current)}</span>'
-        '<span class="case-divider" aria-hidden="true">/</span>'
-        '<a href="?case=geoai&amp;view=training" target="_self">随机森林训练</a></nav>'
+    experiments = {run.name: run / "forest.joblib" for run in list_experiments()}
+    dataset_box, tile_box, model_box, *version_boxes = st.columns(
+        [1.1, .9, 1.05, 1] if experiments else [1, 1, 1]
     )
-    dataset_box, tile_box, model_box = st.columns([1, 1.4, 1.12])
     name = dataset_box.selectbox("数据集", tuple(DATASETS), index=tuple(DATASETS).index(default), key="geoai-dataset")
     dataset, samples = DATASETS[name], available[name]
-    model_checks = model_box.container()
-    experiments = {run.name: run / "forest.joblib" for run in list_experiments()}
     requested = st.query_params.get("forest", "")
     experiment = None
     if experiments and dataset.scheme is not SYNTHETIC:
         versions = ("", *experiments)
-        version = model_box.selectbox("随机森林版本", versions, index=versions.index(requested) if requested in experiments else 0,
-                                      format_func=lambda value: f"训练实验 {value}" if value else "巴黎基线")
+        version = version_boxes[0].selectbox(
+            "随机森林版本", versions, index=versions.index(requested) if requested in experiments else 0,
+            format_func=lambda value: f"训练实验 {value}" if value else "巴黎基线",
+        )
         experiment = experiments.get(version)
-    selected = _select_models(model_checks, dataset.scheme is SYNTHETIC, experiment)
+    selected = _select_models(model_box, dataset.scheme is SYNTHETIC, experiment)
     if not samples:
         st.info(f"请在项目目录运行 `conda run -n case python -m {dataset.setup_module}` 准备此数据集。")
         return

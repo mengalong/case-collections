@@ -89,17 +89,11 @@ def _render_report(run):
         st.code("\n".join(report["log"]), language=None)
         st.json({name: result["config"] for name, result in results.items()})
     actions = st.columns(2)
-    actions[0].link_button("在工作台使用这次训练的模型", f"?case=geoai&forest={run.name}")
+    actions[0].link_button("用此模型解译影像", f"?case=geoai&forest={run.name}")
     actions[1].download_button("下载实验报告 JSON", data, file_name=f"forest_{run.name}.json", mime="application/json")
 
 
 def render_forest_training():
-    st.html(
-        '<nav class="case-top" aria-label="面包屑导航">'
-        '<a href="./" target="_self">案例集</a><span class="case-divider" aria-hidden="true">/</span>'
-        '<a href="?case=geoai" target="_self">GeoAI 工作台</a><span class="case-divider" aria-hidden="true">/</span>'
-        '<h1 class="case-title">随机森林训练</h1></nav>'
-    )
     st.caption(f"{len(TRAIN_TILES)} 张巴黎训练瓦片用于采样和拟合，{len(VALIDATION_TILES)} 张验证瓦片用于比较策略。留出测试瓦片用于查看模型结果。")
     missing = [tile for tile in (*TRAIN_TILES, *VALIDATION_TILES) if not all(path.is_file() for path in tile_files(DATA_DIR, tile))]
     if missing:

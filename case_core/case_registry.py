@@ -16,10 +16,10 @@ class CaseDefinition:
 CASES = (
     CaseDefinition(
         case_id="geoai",
-        name="GeoAI 遥感智能解译",
+        name="GeoAI遥感智能解译",
         icon="🗺️",
         stage="工作台",
-        description="在巴黎、休斯敦、帕卢与上海影像上比较模型，支持查看标注、复核建筑和导出。",
+        description="对比随机森林与 FasterSeg 的地物识别结果，查看原始标注，复核并导出建筑轮廓。",
         capabilities=("pixel-inspection", "image-processing", "semantic-segmentation", "building-vectorization"),
     ),
 )

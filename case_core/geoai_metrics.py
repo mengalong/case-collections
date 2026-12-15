@@ -42,24 +42,40 @@ def evaluate(labels, reference, valid, scheme, *, reference_only):
     return matrix, result
 
 
-def _render_definitions(scheme, evaluations, reference_only):
+def _render_definitions(scheme, evaluations, reference_only, building_counts, pixels, pixel_area):
     with st.expander("详细解释：这些指标怎么算、怎么读"):
-        st.markdown(
-            "**面积表**统计模型判成每一类的有效影像像素。占比的分母是全图有效像素数。"
-            "估算面积等于预测像素数乘以影像中心处的单像素面积。导出的建筑面面积则按简化后的矢量几何计算，两者可能有差异。"
-        )
+        st.markdown("**面积表怎么看？以建筑为例**")
+        st.write("把图放大，每个小格子就是一个像素。「预测像素」是模型认作建筑的格子数，"
+                 "「占比」是这些格子占整张图的百分比。缺少影像的空白区域不计入总数。")
+        if pixels:
+            for model, count in building_counts.items():
+                example = f"**{model}** 把 {pixels:,} 格中的 {count:,} 格认成了建筑，占 {percent(count / pixels)}"
+                if pixel_area is not None:
+                    example += f"，估计占地 {count * pixel_area:,.1f} 平方米"
+                st.markdown(example + "。")
+        if pixel_area is not None:
+            st.write(f"图中心的一个格子在地面上约占 {pixel_area:.4g} 平方米。用这个数乘以建筑占的格子数，就得到表里的估算面积。")
+        if scheme is not SYNTHETIC:
+            st.write("导出时，系统沿建筑边缘画出轮廓，再量轮廓围住的面积。"
+                     "如果你过滤了小块区域、简化了边线，或只导出复核保留的建筑，导出的总面积就可能和表里不同。")
+        st.markdown("**模型认对了多少？**")
         if not evaluations:
-            st.caption("有参考标注的样本还会显示分类精度和建筑边界指标。")
+            st.write("这张图没有参考标注。我们能数出模型圈了多少格建筑，但缺少可以核对的答案，所以这里没有精度分数。")
             return
-        st.markdown(
-            "**精度**比较的是矢量化前的预测掩膜和参考标注，复核时过滤或保留建筑面不会改动这些分数。"
-            + ("OpenEarthMap 标签 0 表示未标注，精度统计会跳过这些像素。"
-               if scheme.ignore is not None else "上海的 0 表示非建筑，是参与评估的一类。"
-               if scheme is SHANGHAI else "合成样本的背景也参与评估。")
-            + "影像无效区域会被排除。"
-        )
+        st.write("把模型的答案和参考标注逐格核对。比如，标注写的是建筑，模型也认成建筑，这一格就算对。"
+                 "把所有类别认对的格子加起来，除以能核对的总格数，就得到像素准确率。")
+        if scheme.ignore is not None:
+            _, result = next(iter(evaluations.values()))
+            skipped = pixels - int(result["pixels"])
+            st.write(f"这张图中有 {skipped:,} 格没有人工标注（编号 0）。估算面积时按模型的判断计入，打分时跳过。")
         if scheme is SHANGHAI:
-            st.caption("上海的 mIoU 按建筑与非建筑两类计算，适合比较同一上海样本上的两种模型。")
+            st.write("上海样本里，人工圈出的建筑标为 1，圈外的区域标为 0，表示非建筑。两种格子都参与打分。")
+        for model, (matrix, result) in evaluations.items():
+            if result["pixels"]:
+                st.markdown(f"**{model}** 在 {result['pixels']:,} 个能核对的格子里认对了 {matrix.trace():,} 个，"
+                            f"像素准确率为 {percent(result['accuracy'])}。")
+        st.write("分数只看模型最初的判断。比如模型把停车场认成建筑，你复核时把它排除了，"
+                 "导出保留的建筑时就不会包含这块停车场，但模型这次的错误仍然计入分数。")
         st.table(pd.DataFrame([
             ("像素准确率", "分类正确的像素 ÷ 参与评估的像素", "背景或大面积类别占比高时，仍要单看建筑相关指标。"),
             ("类别 IoU（含建筑 IoU）", "预测与参考交集 ÷ 两者并集", "漏分减少重叠，多分扩大并集，两者都会拉低 IoU。"),
@@ -150,10 +166,12 @@ def render_pixel_stats(predictions, reference, valid, scheme, pixel_area, *, ref
                 summary[f"{compared} − {baseline}"] = diffs
             st.markdown("#### 整体精度对照")
             st.dataframe(pd.DataFrame(summary), hide_index=True)
-        st.caption(f"{first['pixels']:,} 个像素参与评估。面积表按全图有效范围统计，IoU 按参考标注评估范围统计。")
+        st.caption(f"图中有 {int(valid.sum()):,} 个像素可用于估算面积，其中 {first['pixels']:,} 个有参考标注，可以核对识别结果。")
     else:
         st.caption("当前影像没有参考标注，可查看预测像素、面积和占比。")
     if len(predictions) > 1:
         st.markdown("#### 各地物类别对照")
     st.dataframe(rows, column_config={"_index": st.column_config.TextColumn("地物", pinned=True)})
-    _render_definitions(scheme, evaluations, reference_only)
+    building_counts = {model: int(np.count_nonzero(valid & (labels == scheme.building)))
+                       for model, labels in predictions.items()}
+    _render_definitions(scheme, evaluations, reference_only, building_counts, int(valid.sum()), pixel_area)
