@@ -59,15 +59,17 @@ def render_geoai_case(case) -> None:
             if version.startswith("V1"):
                 render_v1(raster.image, raster)
                 return
+            reference = read_oem_labels(label_path, raster) if label_path.is_file() else None
             training_paths = [path for tile in TRAIN_TILES for path in tile_files(DATA_DIR, tile)]
             if not all(path.is_file() for path in training_paths):
+                if reference is not None:
+                    _render_original_annotations(raster, reference, label_path)
                 st.info("请先在项目目录运行 `conda run -n case python -m scripts.oem`，准备训练瓦片。")
                 return
             prediction, confidence, elapsed = _prediction(DATA_DIR, source, signature, _signature(training_paths))
-            reference = read_oem_labels(label_path, raster) if label_path.is_file() else None
             st.caption(f"随机森林用 {len(TRAIN_TILES)} 张训练瓦片拟合。当前瓦片的预测仅使用 RGB，单瓦片推理 {elapsed:.2f} 秒。")
             render_v2(raster.image, prediction, reference, OEM_NAMES, OEM_COLORS, OEM_BUILDING,
-                      raster=raster, confidence=confidence, source=source)
+                      raster=raster, confidence=confidence, source=source, reference_path=label_path)
             return
 
         st.caption("合成教学样本 · 固定随机种子")
@@ -134,6 +136,62 @@ def render_v1(image, raster=None, resolution_m=None):
                 st.code(f"{weights}\n\n逐项乘积\n{neighborhood * weights}", language="text")
 
 
+def _mark_annotation_pixel(image, row, column):
+    preview = Image.fromarray(image)
+    draw = ImageDraw.Draw(preview)
+    draw.rectangle((column - 7, row - 7, column + 7, row + 7), outline="black", width=4)
+    draw.rectangle((column - 6, row - 6, column + 6, row + 6), outline="white", width=2)
+    return preview
+
+
+def _render_original_annotations(raster, reference, label_path):
+    height, width = reference.shape
+    counts = np.bincount(reference.ravel(), minlength=len(OEM_NAMES))
+    palette = np.asarray(OEM_COLORS, dtype=np.uint8)
+    with st.expander("查看原始人工标注"):
+        st.caption(
+            f"{label_path.name} · {width} × {height} 像素 · 单波段类别栅格 · {raster.crs or '坐标系未提供'}。"
+            "这里显示数据集发布的参考标签，颜色用于区分整数类别。三张图中的方框标出同一位置。"
+        )
+        controls = st.columns(4)
+        row = int(controls[0].number_input("标注行", 0, height - 1, height // 2, key=f"annotation-row-{height}"))
+        column = int(controls[1].number_input("标注列", 0, width - 1, width // 2, key=f"annotation-col-{width}"))
+        category = controls[2].selectbox(
+            "叠加类别", [None, *range(len(OEM_NAMES))],
+            format_func=lambda value: "全部地物" if value is None else f"{value} · {OEM_NAMES[value]}",
+        )
+        alpha = controls[3].slider("标注叠加透明度", 0.0, 1.0, 0.55, 0.05)
+
+        colored = palette[reference]
+        include = (reference != 0) if category is None else (reference == category)
+        overlay = raster.image.copy()
+        overlay[include] = np.rint(raster.image[include] * (1 - alpha) + colored[include] * alpha).astype(np.uint8)
+        for area, preview, caption in zip(st.columns(3), (raster.image, colored, overlay), (
+            "原始航拍影像", "原始标签着色", "人工标注叠加",
+        )):
+            area.image(_mark_annotation_pixel(preview, row, column), caption=caption)
+
+        value = int(reference[row, column])
+        st.write(f"像素（行 {row}，列 {column}）的原始标签值为 **{value} · {OEM_NAMES[value]}**。")
+        lonlat = raster.lonlat(row, column)
+        if lonlat is not None:
+            st.caption(f"像素中心经纬度 {lonlat[0]:.7f}°, {lonlat[1]:.7f}°")
+        rows = range(max(0, row - 2), min(height, row + 3))
+        columns = range(max(0, column - 2), min(width, column + 3))
+        neighborhood = reference[rows.start:rows.stop, columns.start:columns.stop]
+        numbers, legend = st.columns(2)
+        numbers.write("周围像素的标签编号")
+        numbers.dataframe(pd.DataFrame(neighborhood, index=rows, columns=columns))
+        legend.write("标注类别及像素数")
+        legend.dataframe(pd.DataFrame({
+            "编号": range(len(OEM_NAMES)), "类别": OEM_NAMES, "标注像素": counts,
+        }), hide_index=True)
+        st.download_button(
+            "下载原始标注 GeoTIFF", data=label_path.read_bytes(),
+            file_name=f"{label_path.stem}_labels.tif", mime="image/tiff", on_click="ignore",
+        )
+
+
 def _feature_collection(features, geographic):
     return {
         "type": "FeatureCollection",
@@ -177,7 +235,7 @@ def _format_score(value):
 
 
 def render_v2(image, labels, reference, names, colors, building_id, *, raster=None,
-              confidence=None, source="synthetic", resolution_m=None):
+              confidence=None, source="synthetic", resolution_m=None, reference_path=None):
     st.subheader("从地物分类到建筑物轮廓")
     valid = raster.valid if raster is not None else np.ones(labels.shape, dtype=bool)
     palette = np.asarray(colors, dtype=np.uint8)
@@ -203,6 +261,8 @@ def render_v2(image, labels, reference, names, colors, building_id, *, raster=No
         if confidence is not None:
             heat = cv2.applyColorMap((confidence * 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
             comparison[2].image(heat[..., ::-1], caption="最高类别概率（深色低、亮色高）")
+        if reference_path is not None:
+            _render_original_annotations(raster, reference, reference_path)
 
     st.markdown("#### 建筑轮廓")
     controls = st.columns(2)

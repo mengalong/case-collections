@@ -18,6 +18,8 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 - **V1.0 技术原理**：查看影像和波段、投影和覆盖范围、RGB 像素、灰度邻域与 Sobel 计算，调整 Canny 阈值查看边缘。
 - **V2.0 智能解译**：比较预测、参考标注、错分区域和类别概率，查看像素准确率、mIoU、建筑 IoU、Precision、Recall、F1 和 2 像素容差的边界 F1。建筑掩膜按四邻域生成轮廓，可过滤小区域、简化轮廓、查看 GIS 图层并导出 WGS84 GeoJSON。GIS 交互地图加载 Leaflet 前端资源时需要联网。
 
+在真实影像的 V2 页面展开「查看原始人工标注」。可以将单个标注类别叠到航拍图上，用行列号查看像素的原始标签及邻域数值，并下载数据集发布的标注 GeoTIFF。
+
 ## 真实影像实验
 
 数据来自 [OpenEarthMap 数据集](https://zenodo.org/records/7223446)的[巴黎子集镜像](https://huggingface.co/datasets/remote-sensing-ense3-grenoble-inp/openearthmap-paris)，影像来源、类别和授权详见 [OpenEarthMap 官方说明](https://open-earth-map.org/overview_oem)。下载脚本固定镜像版本，按文件大小和 SHA-256 校验，数据保存在 Git 忽略的 `.local/oem/`。镜像数据卡标注 CC BY-NC-SA 4.0，使用前以数据来源的授权条件为准。
