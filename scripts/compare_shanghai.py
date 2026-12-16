@@ -36,7 +36,7 @@ def _models(run, report):
         yield "FasterSeg", load_fasterseg(), predict_fasterseg
 
 
-def compare(run, progress=print):
+def evaluate(run, progress=print):
     report = json.loads((run / "report.json").read_text())
     tiles = {}
     for tile in SAMPLES:
@@ -54,6 +54,11 @@ def compare(run, progress=print):
             pooled += matrix
             details[tile] = _metrics(matrix)
         results[name] = {"summary": _metrics(pooled), "tiles": details}
+    return results
+
+
+def compare(run, progress=print):
+    results = evaluate(run, progress)
     target = run / "shanghai.json"
     with TemporaryDirectory(dir=run) as temp:
         stage = Path(temp) / target.name

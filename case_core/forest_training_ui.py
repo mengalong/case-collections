@@ -377,6 +377,15 @@ def _render_report(run):
 
 
 def render_forest_training():
+    modes = {"strategy": "策略优化与实验记录", "scale": "训练规模对比", "feedback": "自动纠错实验"}
+    requested = st.query_params.get("lab", "strategy")
+    mode = st.segmented_control("实验类型", list(modes), format_func=modes.get,
+                                default=requested if requested in modes else "strategy",
+                                label_visibility="collapsed")
+    if mode in ("scale", "feedback"):
+        from .scale_ui import render_scale
+        render_scale(mode == "feedback")
+        return
     try:
         request = _settings()
     except (OSError, KeyError, ValueError) as error:

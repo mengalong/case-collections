@@ -70,3 +70,24 @@ def test_chart_preserves_zero_handles_missing_control_and_escapes_text():
     assert "&lt;test&gt;" in html and "<test>" not in html
     html = _chart({"example": ("V2.0", 0)}, "example", "precision")
     assert "0.00%" in html and "比 V1.0" not in html
+
+
+def test_v46_versions_label_training_size_without_changing_scheme(tmp_path):
+    runs = [tmp_path / name for name in ("000000000050", "000000000200", "000000001000")]
+    for run, size in zip(runs, (50, 200, 1000)):
+        report = _run(run)
+        best = report["experiments"]["OBIA"]
+        best["config"]["strategies"] = ["context", "geometry"]
+        report.update(
+            winner="V4.6 综合策略",
+            training_tiles=[f"region_{i}" for i in range(size)],
+            experiments={"V4.6 综合策略": best, "V4.0 区域基线": report["experiments"]["像素基线"]},
+        )
+        (run / "report.json").write_text(json.dumps(report, ensure_ascii=False))
+    versions, scopes = read_catalog(runs)
+    assert versions[""].label == "V1.0 巴黎基础模型"
+    for run, size in zip(runs, (50, 200, 1000)):
+        assert versions[run.name].code == "V4.6"
+        assert versions[run.name].label == f"V4.6 上下文＋几何 · {size} 张训练版 ★"
+        assert versions[run.name].training == size
+    assert {run.name for run in runs} <= scopes[0].scores.keys()

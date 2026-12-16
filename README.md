@@ -40,6 +40,17 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 
 ## 算法优化实验室
 
+[训练规模对比](http://127.0.0.1:8501/?case=geoai&view=training&lab=scale)支持单选或批量训练 50、200、1000 张。历史结果随代码提供，本机结果按相同模型、相同评估集并排展示。[自动纠错实验](http://127.0.0.1:8501/?case=geoai&view=training&lab=feedback)只从固定的 50 张训练图中筛选错分区域，不改人工样本。换机请先看[环境、离线迁移和完整复现步骤](docs/scale-experiments.md)。
+
+只跑规模对照时可以直接用下列命令，数据准备会包含两张留出图和八张上海图，无需安装 FasterSeg 权重。
+
+```bash
+conda run -n case python -m scripts.oem_scale --size 50
+conda run -n case --no-capture-output python -m scripts.scale_experiment --sizes 50
+```
+
+### 自选策略与 FasterSeg 对照
+
 先按上文准备巴黎数据。下面的第一条命令补齐 7 个城市的 49 对影像和标注，后两条准备固定的 FasterSeg 对照和外地测试图。已有的校验通过的文件可以复用。
 
 ```bash

@@ -1,0 +1,5210 @@
+{
+  "method": "seeded city round robin, alternate small-building-targeted rank and seeded random",
+  "small_limit_m2": 50,
+  "screened_count": 1100,
+  "selected_with_small_pixels": 740,
+  "selected": [
+    "khartoum_36",
+    "koeln_44",
+    "malopolskie_10",
+    "mazowieckie_27",
+    "pointenoire_8",
+    "ica_12",
+    "vienna_12",
+    "rotterdam_31",
+    "lodzkie_15",
+    "tyrolw_21",
+    "austin_42",
+    "muenster_52",
+    "tokyo_20",
+    "dortmund_31",
+    "piura_45",
+    "zanzibar_118",
+    "bogota_1",
+    "melbourne_40",
+    "vegas_22",
+    "kampala_3",
+    "mahe_50",
+    "al_qurnah_65",
+    "dhaka_40",
+    "maputo_5",
+    "western_22",
+    "warminsko-mazurskie_8",
+    "dowa_14",
+    "lambayeque_31",
+    "podlaskie_5",
+    "lohur_33",
+    "aachen_56",
+    "baybay_26",
+    "dolnoslaskie_23",
+    "chicago_30",
+    "ulaanbaatar_23",
+    "bielefeld_31",
+    "wielkopolskie_29",
+    "monrovia_55",
+    "chisinau_18",
+    "paris_59",
+    "lubuskie_19",
+    "abancay_45",
+    "slaskie_35",
+    "kitsap_23",
+    "rosario_6",
+    "chiangmai_8",
+    "soriano_10",
+    "podkarpackie_18",
+    "sechura_13",
+    "accra_63",
+    "chiclayo_35",
+    "kyoto_56",
+    "rio_3",
+    "christchurch_51",
+    "swietokrzyskie_36",
+    "tonga_70",
+    "viru_23",
+    "zachodniopomorskie_10",
+    "lima_44",
+    "niamey_3",
+    "kagera_32",
+    "coxsbazar_56",
+    "ngaoundere_38",
+    "kujawsko-pomorskie_5",
+    "daressalaam_39",
+    "santiago_10",
+    "duesseldorf_24",
+    "svaneti_29",
+    "buenos_aires_6",
+    "pisco_17",
+    "pomorskie_32",
+    "chincha_30",
+    "san_tome_10",
+    "khartoum_1",
+    "koeln_33",
+    "malopolskie_16",
+    "mazowieckie_19",
+    "pointenoire_4",
+    "ica_19",
+    "vienna_27",
+    "rotterdam_40",
+    "lodzkie_23",
+    "tyrolw_31",
+    "austin_1",
+    "muenster_24",
+    "tokyo_70",
+    "dortmund_12",
+    "piura_47",
+    "zanzibar_7",
+    "bogota_3",
+    "melbourne_13",
+    "vegas_47",
+    "kampala_5",
+    "mahe_9",
+    "al_qurnah_25",
+    "dhaka_32",
+    "maputo_4",
+    "western_20",
+    "warminsko-mazurskie_4",
+    "dowa_10",
+    "lambayeque_14",
+    "podlaskie_6",
+    "lohur_3",
+    "aachen_52",
+    "baybay_59",
+    "dolnoslaskie_9",
+    "chicago_14",
+    "ulaanbaatar_44",
+    "bielefeld_67",
+    "wielkopolskie_28",
+    "monrovia_58",
+    "chisinau_62",
+    "paris_45",
+    "lubuskie_2",
+    "abancay_40",
+    "slaskie_23",
+    "kitsap_40",
+    "rosario_1",
+    "chiangmai_4",
+    "soriano_15",
+    "podkarpackie_14",
+    "sechura_1",
+    "accra_3",
+    "chiclayo_14",
+    "kyoto_34",
+    "rio_23",
+    "christchurch_25",
+    "swietokrzyskie_20",
+    "tonga_63",
+    "viru_18",
+    "zachodniopomorskie_5",
+    "lima_5",
+    "niamey_9",
+    "kagera_69",
+    "coxsbazar_13",
+    "ngaoundere_41",
+    "kujawsko-pomorskie_15",
+    "daressalaam_79",
+    "santiago_9",
+    "duesseldorf_63",
+    "svaneti_39",
+    "buenos_aires_25",
+    "pisco_33",
+    "pomorskie_3",
+    "chincha_10",
+    "san_tome_14",
+    "khartoum_58",
+    "koeln_19",
+    "malopolskie_17",
+    "mazowieckie_36",
+    "pointenoire_9",
+    "ica_20",
+    "vienna_58",
+    "rotterdam_18",
+    "lodzkie_7",
+    "tyrolw_49",
+    "austin_40",
+    "muenster_43",
+    "tokyo_67",
+    "dortmund_61",
+    "piura_31",
+    "zanzibar_115",
+    "melbourne_27",
+    "vegas_6",
+    "mahe_62",
+    "al_qurnah_49",
+    "dhaka_58",
+    "maputo_14",
+    "western_26",
+    "warminsko-mazurskie_7",
+    "dowa_8",
+    "lambayeque_13",
+    "podlaskie_1",
+    "lohur_15",
+    "aachen_33",
+    "baybay_25",
+    "dolnoslaskie_29",
+    "chicago_25",
+    "ulaanbaatar_35",
+    "bielefeld_20",
+    "wielkopolskie_22",
+    "monrovia_49",
+    "chisinau_5",
+    "paris_22",
+    "lubuskie_4",
+    "abancay_33",
+    "slaskie_39",
+    "kitsap_24",
+    "rosario_4",
+    "chiangmai_11",
+    "soriano_13",
+    "podkarpackie_20",
+    "sechura_39",
+    "accra_6",
+    "chiclayo_34",
+    "kyoto_20",
+    "rio_64",
+    "christchurch_35",
+    "swietokrzyskie_22",
+    "tonga_45",
+    "viru_48",
+    "zachodniopomorskie_3",
+    "lima_19",
+    "niamey_6",
+    "kagera_15",
+    "coxsbazar_62",
+    "ngaoundere_3",
+    "kujawsko-pomorskie_10",
+    "daressalaam_62",
+    "santiago_2",
+    "duesseldorf_49",
+    "svaneti_41",
+    "buenos_aires_57",
+    "pisco_41",
+    "pomorskie_17",
+    "chincha_2",
+    "san_tome_24",
+    "khartoum_60",
+    "koeln_28",
+    "malopolskie_30",
+    "mazowieckie_17",
+    "pointenoire_6",
+    "ica_34",
+    "vienna_21",
+    "rotterdam_30",
+    "lodzkie_13",
+    "tyrolw_18",
+    "austin_9",
+    "muenster_38",
+    "tokyo_23",
+    "dortmund_48",
+    "piura_16",
+    "zanzibar_26",
+    "melbourne_20",
+    "vegas_32",
+    "mahe_31",
+    "al_qurnah_40",
+    "dhaka_62",
+    "maputo_3",
+    "western_1",
+    "warminsko-mazurskie_1",
+    "dowa_16",
+    "lambayeque_27",
+    "podlaskie_8",
+    "lohur_37",
+    "aachen_68",
+    "baybay_52",
+    "dolnoslaskie_11",
+    "chicago_8",
+    "ulaanbaatar_13",
+    "bielefeld_38",
+    "wielkopolskie_38",
+    "monrovia_75",
+    "chisinau_48",
+    "paris_44",
+    "lubuskie_22",
+    "abancay_20",
+    "slaskie_27",
+    "kitsap_36",
+    "rosario_2",
+    "chiangmai_3",
+    "soriano_2",
+    "podkarpackie_2",
+    "sechura_34",
+    "accra_41",
+    "chiclayo_48",
+    "kyoto_21",
+    "rio_55",
+    "christchurch_41",
+    "swietokrzyskie_23",
+    "tonga_27",
+    "viru_12",
+    "zachodniopomorskie_1",
+    "lima_42",
+    "niamey_7",
+    "kagera_44",
+    "coxsbazar_65",
+    "ngaoundere_32",
+    "kujawsko-pomorskie_12",
+    "daressalaam_52",
+    "santiago_36",
+    "duesseldorf_3",
+    "svaneti_65",
+    "buenos_aires_2",
+    "pisco_43",
+    "pomorskie_36",
+    "chincha_33",
+    "san_tome_18",
+    "khartoum_22",
+    "koeln_46",
+    "malopolskie_19",
+    "mazowieckie_21",
+    "ica_47",
+    "vienna_51",
+    "rotterdam_9",
+    "lodzkie_3",
+    "tyrolw_66",
+    "austin_49",
+    "muenster_30",
+    "tokyo_44",
+    "dortmund_60",
+    "piura_21",
+    "zanzibar_9",
+    "melbourne_37",
+    "vegas_12",
+    "mahe_63",
+    "al_qurnah_68",
+    "dhaka_33",
+    "maputo_17",
+    "western_10",
+    "warminsko-mazurskie_12",
+    "dowa_11",
+    "lambayeque_12",
+    "lohur_22",
+    "aachen_19",
+    "baybay_2",
+    "dolnoslaskie_25",
+    "chicago_42",
+    "ulaanbaatar_28",
+    "bielefeld_59",
+    "wielkopolskie_32",
+    "monrovia_64",
+    "chisinau_66",
+    "paris_52",
+    "lubuskie_13",
+    "abancay_29",
+    "slaskie_26",
+    "kitsap_26",
+    "rosario_12",
+    "chiangmai_16",
+    "soriano_5",
+    "podkarpackie_10",
+    "sechura_29",
+    "accra_68",
+    "chiclayo_17",
+    "kyoto_67",
+    "rio_39",
+    "christchurch_40",
+    "swietokrzyskie_35",
+    "tonga_1",
+    "viru_11",
+    "zachodniopomorskie_9",
+    "lima_37",
+    "niamey_13",
+    "kagera_26",
+    "coxsbazar_21",
+    "ngaoundere_27",
+    "kujawsko-pomorskie_4",
+    "daressalaam_43",
+    "santiago_18",
+    "duesseldorf_43",
+    "svaneti_14",
+    "buenos_aires_47",
+    "pisco_45",
+    "pomorskie_33",
+    "chincha_21",
+    "san_tome_47",
+    "khartoum_56",
+    "koeln_23",
+    "malopolskie_1",
+    "mazowieckie_13",
+    "ica_31",
+    "vienna_65",
+    "rotterdam_46",
+    "lodzkie_17",
+    "tyrolw_60",
+    "austin_21",
+    "muenster_12",
+    "tokyo_60",
+    "dortmund_43",
+    "piura_35",
+    "zanzibar_74",
+    "melbourne_9",
+    "vegas_46",
+    "mahe_29",
+    "al_qurnah_52",
+    "dhaka_23",
+    "maputo_11",
+    "western_15",
+    "dowa_2",
+    "lambayeque_45",
+    "lohur_40",
+    "aachen_7",
+    "baybay_13",
+    "dolnoslaskie_15",
+    "chicago_6",
+    "ulaanbaatar_5",
+    "bielefeld_49",
+    "wielkopolskie_39",
+    "monrovia_4",
+    "chisinau_24",
+    "paris_48",
+    "lubuskie_7",
+    "abancay_5",
+    "slaskie_6",
+    "kitsap_19",
+    "chiangmai_15",
+    "soriano_4",
+    "podkarpackie_7",
+    "sechura_27",
+    "accra_62",
+    "chiclayo_3",
+    "kyoto_14",
+    "rio_18",
+    "christchurch_29",
+    "swietokrzyskie_27",
+    "tonga_35",
+    "viru_22",
+    "lima_21",
+    "niamey_8",
+    "kagera_37",
+    "coxsbazar_5",
+    "ngaoundere_22",
+    "kujawsko-pomorskie_13",
+    "daressalaam_72",
+    "santiago_61",
+    "duesseldorf_22",
+    "svaneti_9",
+    "buenos_aires_62",
+    "pisco_3",
+    "pomorskie_24",
+    "chincha_11",
+    "san_tome_3",
+    "khartoum_2",
+    "koeln_68",
+    "malopolskie_31",
+    "mazowieckie_5",
+    "ica_8",
+    "vienna_31",
+    "rotterdam_45",
+    "lodzkie_6",
+    "tyrolw_56",
+    "austin_35",
+    "muenster_22",
+    "tokyo_3",
+    "dortmund_22",
+    "piura_41",
+    "zanzibar_135",
+    "melbourne_32",
+    "vegas_17",
+    "mahe_68",
+    "al_qurnah_21",
+    "dhaka_26",
+    "maputo_1",
+    "western_21",
+    "dowa_21",
+    "lambayeque_9",
+    "lohur_9",
+    "aachen_43",
+    "baybay_55",
+    "dolnoslaskie_35",
+    "chicago_20",
+    "ulaanbaatar_17",
+    "bielefeld_33",
+    "wielkopolskie_19",
+    "monrovia_63",
+    "chisinau_56",
+    "paris_64",
+    "lubuskie_6",
+    "abancay_28",
+    "slaskie_24",
+    "kitsap_14",
+    "chiangmai_12",
+    "soriano_18",
+    "podkarpackie_13",
+    "sechura_8",
+    "accra_67",
+    "chiclayo_42",
+    "kyoto_12",
+    "rio_62",
+    "christchurch_2",
+    "swietokrzyskie_40",
+    "tonga_7",
+    "viru_20",
+    "lima_45",
+    "kagera_22",
+    "coxsbazar_44",
+    "ngaoundere_45",
+    "kujawsko-pomorskie_11",
+    "daressalaam_56",
+    "santiago_69",
+    "duesseldorf_53",
+    "svaneti_7",
+    "buenos_aires_5",
+    "pisco_4",
+    "pomorskie_37",
+    "chincha_26",
+    "san_tome_31",
+    "khartoum_4",
+    "koeln_34",
+    "malopolskie_29",
+    "mazowieckie_34",
+    "ica_2",
+    "vienna_30",
+    "rotterdam_32",
+    "lodzkie_14",
+    "tyrolw_68",
+    "austin_18",
+    "muenster_40",
+    "tokyo_68",
+    "dortmund_29",
+    "piura_6",
+    "zanzibar_97",
+    "melbourne_29",
+    "vegas_45",
+    "mahe_26",
+    "al_qurnah_19",
+    "dhaka_11",
+    "maputo_2",
+    "western_12",
+    "dowa_22",
+    "lambayeque_39",
+    "lohur_35",
+    "aachen_31",
+    "baybay_19",
+    "dolnoslaskie_37",
+    "chicago_34",
+    "ulaanbaatar_2",
+    "bielefeld_22",
+    "wielkopolskie_26",
+    "monrovia_59",
+    "chisinau_1",
+    "paris_31",
+    "lubuskie_21",
+    "abancay_7",
+    "slaskie_22",
+    "kitsap_27",
+    "chiangmai_14",
+    "soriano_16",
+    "podkarpackie_9",
+    "sechura_22",
+    "accra_69",
+    "chiclayo_29",
+    "kyoto_7",
+    "rio_6",
+    "christchurch_5",
+    "swietokrzyskie_7",
+    "tonga_18",
+    "viru_16",
+    "lima_17",
+    "kagera_39",
+    "coxsbazar_73",
+    "ngaoundere_64",
+    "kujawsko-pomorskie_1",
+    "daressalaam_6",
+    "santiago_29",
+    "duesseldorf_70",
+    "svaneti_1",
+    "buenos_aires_32",
+    "pisco_27",
+    "pomorskie_8",
+    "chincha_3",
+    "san_tome_50",
+    "khartoum_20",
+    "koeln_8",
+    "malopolskie_9",
+    "mazowieckie_25",
+    "ica_48",
+    "vienna_25",
+    "rotterdam_50",
+    "lodzkie_22",
+    "tyrolw_41",
+    "austin_43",
+    "muenster_23",
+    "tokyo_40",
+    "dortmund_24",
+    "piura_5",
+    "zanzibar_19",
+    "melbourne_58",
+    "vegas_3",
+    "mahe_48",
+    "al_qurnah_58",
+    "dhaka_7",
+    "western_23",
+    "dowa_18",
+    "lambayeque_33",
+    "lohur_5",
+    "aachen_37",
+    "baybay_20",
+    "dolnoslaskie_19",
+    "chicago_10",
+    "ulaanbaatar_33",
+    "bielefeld_29",
+    "wielkopolskie_34",
+    "monrovia_32",
+    "chisinau_50",
+    "paris_65",
+    "lubuskie_10",
+    "abancay_18",
+    "slaskie_1",
+    "kitsap_15",
+    "chiangmai_10",
+    "soriano_11",
+    "podkarpackie_5",
+    "sechura_21",
+    "accra_65",
+    "chiclayo_4",
+    "kyoto_3",
+    "rio_14",
+    "christchurch_63",
+    "swietokrzyskie_17",
+    "tonga_28",
+    "viru_50",
+    "lima_7",
+    "kagera_50",
+    "coxsbazar_7",
+    "ngaoundere_66",
+    "kujawsko-pomorskie_16",
+    "daressalaam_98",
+    "santiago_15",
+    "duesseldorf_12",
+    "svaneti_66",
+    "buenos_aires_60",
+    "pisco_6",
+    "pomorskie_30",
+    "chincha_4",
+    "san_tome_38",
+    "khartoum_19",
+    "koeln_67",
+    "malopolskie_33",
+    "mazowieckie_12",
+    "ica_27",
+    "vienna_4",
+    "rotterdam_44",
+    "lodzkie_4",
+    "tyrolw_29",
+    "austin_25",
+    "muenster_44",
+    "tokyo_39",
+    "dortmund_58",
+    "piura_39",
+    "zanzibar_37",
+    "melbourne_54",
+    "vegas_10",
+    "mahe_2",
+    "al_qurnah_37",
+    "dhaka_53",
+    "western_2",
+    "dowa_12",
+    "lambayeque_3",
+    "lohur_34",
+    "aachen_22",
+    "baybay_42",
+    "dolnoslaskie_39",
+    "chicago_18",
+    "ulaanbaatar_6",
+    "bielefeld_39",
+    "wielkopolskie_35",
+    "monrovia_11",
+    "chisinau_57",
+    "paris_39",
+    "lubuskie_5",
+    "abancay_22",
+    "slaskie_32",
+    "kitsap_49",
+    "chiangmai_2",
+    "soriano_6",
+    "podkarpackie_15",
+    "sechura_32",
+    "accra_51",
+    "chiclayo_39",
+    "kyoto_4",
+    "rio_50",
+    "christchurch_6",
+    "swietokrzyskie_39",
+    "tonga_39",
+    "viru_39",
+    "lima_34",
+    "kagera_13",
+    "coxsbazar_8",
+    "ngaoundere_25",
+    "kujawsko-pomorskie_19",
+    "daressalaam_100",
+    "santiago_67",
+    "duesseldorf_54",
+    "svaneti_4",
+    "buenos_aires_64",
+    "pisco_5",
+    "pomorskie_9",
+    "chincha_40",
+    "san_tome_17",
+    "khartoum_9",
+    "koeln_64",
+    "malopolskie_11",
+    "mazowieckie_32",
+    "ica_4",
+    "vienna_70",
+    "rotterdam_28",
+    "lodzkie_11",
+    "tyrolw_43",
+    "austin_27",
+    "muenster_62",
+    "tokyo_48",
+    "dortmund_46",
+    "piura_26",
+    "zanzibar_46",
+    "melbourne_45",
+    "vegas_7",
+    "mahe_65",
+    "al_qurnah_36",
+    "dhaka_36",
+    "western_3",
+    "dowa_19",
+    "lambayeque_48",
+    "lohur_28",
+    "aachen_59",
+    "baybay_10",
+    "dolnoslaskie_16",
+    "chicago_24",
+    "ulaanbaatar_39",
+    "bielefeld_35",
+    "wielkopolskie_37",
+    "monrovia_27",
+    "chisinau_67",
+    "paris_9",
+    "lubuskie_1",
+    "abancay_43",
+    "slaskie_37",
+    "kitsap_7",
+    "podkarpackie_4",
+    "sechura_31",
+    "accra_22",
+    "chiclayo_9",
+    "kyoto_11",
+    "rio_42",
+    "christchurch_38",
+    "swietokrzyskie_21",
+    "tonga_4",
+    "viru_1",
+    "lima_27",
+    "kagera_59",
+    "coxsbazar_64",
+    "ngaoundere_2",
+    "kujawsko-pomorskie_2",
+    "daressalaam_32",
+    "santiago_41",
+    "duesseldorf_10",
+    "svaneti_19",
+    "buenos_aires_27",
+    "pisco_7",
+    "pomorskie_20",
+    "chincha_18",
+    "san_tome_49",
+    "khartoum_26",
+    "koeln_37",
+    "malopolskie_26",
+    "mazowieckie_22",
+    "ica_25",
+    "vienna_40",
+    "rotterdam_47",
+    "lodzkie_24",
+    "tyrolw_5",
+    "austin_10",
+    "muenster_15",
+    "tokyo_51",
+    "dortmund_19",
+    "piura_20",
+    "zanzibar_17",
+    "melbourne_14",
+    "vegas_37",
+    "mahe_52",
+    "al_qurnah_29",
+    "dhaka_45",
+    "western_24",
+    "dowa_20",
+    "lambayeque_24",
+    "lohur_25",
+    "aachen_10",
+    "baybay_11",
+    "dolnoslaskie_1",
+    "chicago_36",
+    "ulaanbaatar_45",
+    "bielefeld_57",
+    "wielkopolskie_12",
+    "monrovia_19",
+    "chisinau_10",
+    "paris_41",
+    "lubuskie_3",
+    "abancay_12",
+    "slaskie_14",
+    "kitsap_34",
+    "sechura_24",
+    "accra_43",
+    "chiclayo_45",
+    "kyoto_6",
+    "rio_68",
+    "christchurch_53",
+    "swietokrzyskie_11",
+    "tonga_53",
+    "viru_5",
+    "lima_16",
+    "kagera_41",
+    "coxsbazar_66",
+    "ngaoundere_55",
+    "daressalaam_103",
+    "santiago_20",
+    "duesseldorf_16",
+    "svaneti_60",
+    "buenos_aires_12",
+    "pisco_48"
+  ],
+  "stats": {
+    "khartoum_1": {
+      "small": 3210,
+      "building": 153755
+    },
+    "koeln_33": {
+      "small": 1358,
+      "building": 108909
+    },
+    "malopolskie_16": {
+      "small": 662,
+      "building": 14140
+    },
+    "mazowieckie_19": {
+      "small": 1065,
+      "building": 39471
+    },
+    "pointenoire_4": {
+      "small": 23506,
+      "building": 369125
+    },
+    "ica_19": {
+      "small": 6436,
+      "building": 369112
+    },
+    "vienna_27": {
+      "small": 220,
+      "building": 365878
+    },
+    "rotterdam_31": {
+      "small": 4322,
+      "building": 161259
+    },
+    "lodzkie_23": {
+      "small": 356,
+      "building": 12750
+    },
+    "tyrolw_31": {
+      "small": 775,
+      "building": 42645
+    },
+    "austin_1": {
+      "small": 0,
+      "building": 0
+    },
+    "muenster_24": {
+      "small": 337,
+      "building": 14366
+    },
+    "tokyo_70": {
+      "small": 19025,
+      "building": 316067
+    },
+    "dortmund_12": {
+      "small": 3518,
+      "building": 62095
+    },
+    "piura_47": {
+      "small": 1890,
+      "building": 595163
+    },
+    "zanzibar_7": {
+      "small": 643,
+      "building": 643
+    },
+    "bogota_3": {
+      "small": 293,
+      "building": 308572
+    },
+    "melbourne_13": {
+      "small": 1852,
+      "building": 200250
+    },
+    "vegas_47": {
+      "small": 126,
+      "building": 124123
+    },
+    "kampala_3": {
+      "small": 9834,
+      "building": 390991
+    },
+    "mahe_9": {
+      "small": 2527,
+      "building": 181329
+    },
+    "al_qurnah_25": {
+      "small": 5161,
+      "building": 445783
+    },
+    "dhaka_32": {
+      "small": 879,
+      "building": 155667
+    },
+    "maputo_4": {
+      "small": 27180,
+      "building": 507633
+    },
+    "western_20": {
+      "small": 0,
+      "building": 0
+    },
+    "warminsko-mazurskie_4": {
+      "small": 281,
+      "building": 512
+    },
+    "dowa_10": {
+      "small": 42765,
+      "building": 533907
+    },
+    "lambayeque_14": {
+      "small": 356,
+      "building": 632061
+    },
+    "podlaskie_6": {
+      "small": 18,
+      "building": 18
+    },
+    "lohur_33": {
+      "small": 11178,
+      "building": 208170
+    },
+    "aachen_52": {
+      "small": 1747,
+      "building": 252201
+    },
+    "baybay_59": {
+      "small": 4572,
+      "building": 9181
+    },
+    "dolnoslaskie_9": {
+      "small": 1226,
+      "building": 15078
+    },
+    "chicago_14": {
+      "small": 13186,
+      "building": 388080
+    },
+    "ulaanbaatar_44": {
+      "small": 58944,
+      "building": 121539
+    },
+    "bielefeld_67": {
+      "small": 491,
+      "building": 4592
+    },
+    "wielkopolskie_28": {
+      "small": 5258,
+      "building": 170885
+    },
+    "monrovia_58": {
+      "small": 12278,
+      "building": 249963
+    },
+    "chisinau_62": {
+      "small": 3058,
+      "building": 434911
+    },
+    "paris_45": {
+      "small": 5394,
+      "building": 94013
+    },
+    "lubuskie_2": {
+      "small": 1654,
+      "building": 36558
+    },
+    "abancay_40": {
+      "small": 5917,
+      "building": 593790
+    },
+    "slaskie_23": {
+      "small": 2331,
+      "building": 19271
+    },
+    "kitsap_40": {
+      "small": 0,
+      "building": 0
+    },
+    "rosario_1": {
+      "small": 10112,
+      "building": 349390
+    },
+    "chiangmai_4": {
+      "small": 4374,
+      "building": 96059
+    },
+    "soriano_15": {
+      "small": 999,
+      "building": 460847
+    },
+    "podkarpackie_14": {
+      "small": 3982,
+      "building": 23725
+    },
+    "sechura_1": {
+      "small": 2242,
+      "building": 305467
+    },
+    "accra_3": {
+      "small": 12617,
+      "building": 330071
+    },
+    "chiclayo_14": {
+      "small": 1115,
+      "building": 59662
+    },
+    "kyoto_34": {
+      "small": 6877,
+      "building": 136113
+    },
+    "rio_23": {
+      "small": 0,
+      "building": 64092
+    },
+    "christchurch_25": {
+      "small": 608,
+      "building": 17730
+    },
+    "swietokrzyskie_20": {
+      "small": 1186,
+      "building": 22041
+    },
+    "tonga_63": {
+      "small": 10210,
+      "building": 248590
+    },
+    "viru_18": {
+      "small": 3021,
+      "building": 116248
+    },
+    "zachodniopomorskie_10": {
+      "small": 2944,
+      "building": 36363
+    },
+    "lima_5": {
+      "small": 2283,
+      "building": 504819
+    },
+    "niamey_9": {
+      "small": 26720,
+      "building": 257779
+    },
+    "kagera_69": {
+      "small": 11161,
+      "building": 325511
+    },
+    "coxsbazar_13": {
+      "small": 327,
+      "building": 1887
+    },
+    "ngaoundere_41": {
+      "small": 4968,
+      "building": 70934
+    },
+    "kujawsko-pomorskie_15": {
+      "small": 2792,
+      "building": 160863
+    },
+    "daressalaam_79": {
+      "small": 5880,
+      "building": 333685
+    },
+    "santiago_9": {
+      "small": 591,
+      "building": 96498
+    },
+    "duesseldorf_63": {
+      "small": 142,
+      "building": 9156
+    },
+    "svaneti_39": {
+      "small": 1487,
+      "building": 28889
+    },
+    "buenos_aires_25": {
+      "small": 9331,
+      "building": 92955
+    },
+    "pisco_33": {
+      "small": 0,
+      "building": 0
+    },
+    "pomorskie_3": {
+      "small": 366,
+      "building": 38311
+    },
+    "chincha_10": {
+      "small": 6836,
+      "building": 184615
+    },
+    "san_tome_14": {
+      "small": 13846,
+      "building": 273073
+    },
+    "khartoum_60": {
+      "small": 1737,
+      "building": 223003
+    },
+    "koeln_28": {
+      "small": 4119,
+      "building": 254882
+    },
+    "malopolskie_10": {
+      "small": 4690,
+      "building": 112475
+    },
+    "mazowieckie_17": {
+      "small": 0,
+      "building": 964
+    },
+    "pointenoire_9": {
+      "small": 20156,
+      "building": 383523
+    },
+    "ica_34": {
+      "small": 4006,
+      "building": 532618
+    },
+    "vienna_21": {
+      "small": 530,
+      "building": 61089
+    },
+    "rotterdam_40": {
+      "small": 329,
+      "building": 267241
+    },
+    "lodzkie_13": {
+      "small": 416,
+      "building": 22683
+    },
+    "tyrolw_18": {
+      "small": 972,
+      "building": 972
+    },
+    "austin_9": {
+      "small": 5442,
+      "building": 226978
+    },
+    "muenster_38": {
+      "small": 3473,
+      "building": 414689
+    },
+    "tokyo_23": {
+      "small": 1421,
+      "building": 344549
+    },
+    "dortmund_48": {
+      "small": 1382,
+      "building": 248517
+    },
+    "piura_16": {
+      "small": 972,
+      "building": 972
+    },
+    "zanzibar_115": {
+      "small": 6981,
+      "building": 188726
+    },
+    "bogota_1": {
+      "small": 1236,
+      "building": 105595
+    },
+    "melbourne_20": {
+      "small": 10693,
+      "building": 439538
+    },
+    "vegas_32": {
+      "small": 0,
+      "building": 31389
+    },
+    "kampala_5": {
+      "small": 5358,
+      "building": 301374
+    },
+    "mahe_62": {
+      "small": 5533,
+      "building": 188072
+    },
+    "al_qurnah_40": {
+      "small": 5049,
+      "building": 364769
+    },
+    "dhaka_58": {
+      "small": 9407,
+      "building": 457571
+    },
+    "maputo_14": {
+      "small": 44983,
+      "building": 302007
+    },
+    "western_1": {
+      "small": 5339,
+      "building": 27849
+    },
+    "warminsko-mazurskie_7": {
+      "small": 168,
+      "building": 168
+    },
+    "dowa_16": {
+      "small": 26056,
+      "building": 141140
+    },
+    "lambayeque_27": {
+      "small": 0,
+      "building": 0
+    },
+    "podlaskie_5": {
+      "small": 414,
+      "building": 19476
+    },
+    "lohur_3": {
+      "small": 0,
+      "building": 1783
+    },
+    "aachen_33": {
+      "small": 7248,
+      "building": 323823
+    },
+    "baybay_52": {
+      "small": 548,
+      "building": 3854
+    },
+    "dolnoslaskie_11": {
+      "small": 931,
+      "building": 27852
+    },
+    "chicago_8": {
+      "small": 36599,
+      "building": 379913
+    },
+    "ulaanbaatar_13": {
+      "small": 21967,
+      "building": 50604
+    },
+    "bielefeld_38": {
+      "small": 1292,
+      "building": 325957
+    },
+    "wielkopolskie_38": {
+      "small": 442,
+      "building": 6706
+    },
+    "monrovia_75": {
+      "small": 8083,
+      "building": 173384
+    },
+    "chisinau_48": {
+      "small": 0,
+      "building": 233323
+    },
+    "paris_44": {
+      "small": 553,
+      "building": 138965
+    },
+    "lubuskie_22": {
+      "small": 2107,
+      "building": 11548
+    },
+    "abancay_20": {
+      "small": 2150,
+      "building": 493089
+    },
+    "slaskie_27": {
+      "small": 5530,
+      "building": 104400
+    },
+    "kitsap_36": {
+      "small": 2661,
+      "building": 73356
+    },
+    "rosario_4": {
+      "small": 12326,
+      "building": 412627
+    },
+    "chiangmai_3": {
+      "small": 2684,
+      "building": 97381
+    },
+    "soriano_2": {
+      "small": 8748,
+      "building": 127997
+    },
+    "podkarpackie_2": {
+      "small": 1981,
+      "building": 7853
+    },
+    "sechura_34": {
+      "small": 3572,
+      "building": 150083
+    },
+    "accra_41": {
+      "small": 2398,
+      "building": 48640
+    },
+    "chiclayo_48": {
+      "small": 0,
+      "building": 0
+    },
+    "kyoto_21": {
+      "small": 5070,
+      "building": 138055
+    },
+    "rio_55": {
+      "small": 164,
+      "building": 116238
+    },
+    "christchurch_41": {
+      "small": 19842,
+      "building": 305170
+    },
+    "swietokrzyskie_23": {
+      "small": 255,
+      "building": 35425
+    },
+    "tonga_27": {
+      "small": 9259,
+      "building": 187829
+    },
+    "viru_12": {
+      "small": 1976,
+      "building": 84941
+    },
+    "zachodniopomorskie_5": {
+      "small": 0,
+      "building": 4260
+    },
+    "lima_42": {
+      "small": 1622,
+      "building": 28588
+    },
+    "niamey_6": {
+      "small": 24959,
+      "building": 232982
+    },
+    "kagera_44": {
+      "small": 7097,
+      "building": 39352
+    },
+    "coxsbazar_65": {
+      "small": 2510,
+      "building": 18206
+    },
+    "ngaoundere_32": {
+      "small": 9133,
+      "building": 206368
+    },
+    "kujawsko-pomorskie_12": {
+      "small": 3622,
+      "building": 139246
+    },
+    "daressalaam_52": {
+      "small": 6356,
+      "building": 538981
+    },
+    "santiago_36": {
+      "small": 3934,
+      "building": 293650
+    },
+    "duesseldorf_3": {
+      "small": 844,
+      "building": 27105
+    },
+    "svaneti_41": {
+      "small": 1606,
+      "building": 23886
+    },
+    "buenos_aires_2": {
+      "small": 5784,
+      "building": 118998
+    },
+    "pisco_43": {
+      "small": 4652,
+      "building": 524438
+    },
+    "pomorskie_36": {
+      "small": 155,
+      "building": 155
+    },
+    "chincha_33": {
+      "small": 6862,
+      "building": 78592
+    },
+    "san_tome_18": {
+      "small": 8445,
+      "building": 254507
+    },
+    "khartoum_56": {
+      "small": 1759,
+      "building": 160845
+    },
+    "koeln_23": {
+      "small": 2926,
+      "building": 60876
+    },
+    "malopolskie_30": {
+      "small": 0,
+      "building": 4872
+    },
+    "mazowieckie_13": {
+      "small": 1402,
+      "building": 41794
+    },
+    "pointenoire_8": {
+      "small": 27506,
+      "building": 392155
+    },
+    "ica_12": {
+      "small": 22487,
+      "building": 103219
+    },
+    "vienna_58": {
+      "small": 4260,
+      "building": 280621
+    },
+    "rotterdam_30": {
+      "small": 409,
+      "building": 321939
+    },
+    "lodzkie_17": {
+      "small": 458,
+      "building": 22015
+    },
+    "tyrolw_60": {
+      "small": 1349,
+      "building": 16897
+    },
+    "austin_21": {
+      "small": 240,
+      "building": 519292
+    },
+    "muenster_12": {
+      "small": 1262,
+      "building": 20382
+    },
+    "tokyo_44": {
+      "small": 16589,
+      "building": 216758
+    },
+    "dortmund_43": {
+      "small": 963,
+      "building": 11550
+    },
+    "piura_35": {
+      "small": 0,
+      "building": 0
+    },
+    "zanzibar_26": {
+      "small": 3559,
+      "building": 11260
+    },
+    "melbourne_9": {
+      "small": 6992,
+      "building": 246936
+    },
+    "vegas_46": {
+      "small": 777,
+      "building": 105668
+    },
+    "mahe_31": {
+      "small": 1836,
+      "building": 145244
+    },
+    "al_qurnah_52": {
+      "small": 8270,
+      "building": 402445
+    },
+    "dhaka_62": {
+      "small": 659,
+      "building": 290064
+    },
+    "maputo_3": {
+      "small": 37670,
+      "building": 416194
+    },
+    "western_15": {
+      "small": 341,
+      "building": 341
+    },
+    "warminsko-mazurskie_1": {
+      "small": 0,
+      "building": 2689
+    },
+    "dowa_2": {
+      "small": 10474,
+      "building": 43370
+    },
+    "lambayeque_45": {
+      "small": 2155,
+      "building": 538166
+    },
+    "podlaskie_8": {
+      "small": 309,
+      "building": 10645
+    },
+    "lohur_37": {
+      "small": 1744,
+      "building": 52093
+    },
+    "aachen_68": {
+      "small": 2102,
+      "building": 53096
+    },
+    "baybay_13": {
+      "small": 4753,
+      "building": 26389
+    },
+    "dolnoslaskie_15": {
+      "small": 247,
+      "building": 11351
+    },
+    "chicago_6": {
+      "small": 7778,
+      "building": 319616
+    },
+    "ulaanbaatar_28": {
+      "small": 54081,
+      "building": 295673
+    },
+    "bielefeld_49": {
+      "small": 418,
+      "building": 5320
+    },
+    "wielkopolskie_39": {
+      "small": 2759,
+      "building": 22600
+    },
+    "monrovia_4": {
+      "small": 6617,
+      "building": 234807
+    },
+    "chisinau_66": {
+      "small": 4741,
+      "building": 217657
+    },
+    "paris_48": {
+      "small": 1906,
+      "building": 55083
+    },
+    "lubuskie_7": {
+      "small": 237,
+      "building": 237
+    },
+    "abancay_5": {
+      "small": 7781,
+      "building": 296225
+    },
+    "slaskie_6": {
+      "small": 535,
+      "building": 535
+    },
+    "kitsap_19": {
+      "small": 1495,
+      "building": 67040
+    },
+    "rosario_2": {
+      "small": 10421,
+      "building": 436954
+    },
+    "chiangmai_8": {
+      "small": 7933,
+      "building": 345449
+    },
+    "soriano_4": {
+      "small": 5991,
+      "building": 130399
+    },
+    "podkarpackie_20": {
+      "small": 5145,
+      "building": 72505
+    },
+    "sechura_27": {
+      "small": 4082,
+      "building": 290376
+    },
+    "accra_62": {
+      "small": 5883,
+      "building": 532936
+    },
+    "chiclayo_3": {
+      "small": 2085,
+      "building": 41253
+    },
+    "kyoto_14": {
+      "small": 4577,
+      "building": 380104
+    },
+    "rio_18": {
+      "small": 41,
+      "building": 1507
+    },
+    "christchurch_29": {
+      "small": 12089,
+      "building": 189478
+    },
+    "swietokrzyskie_27": {
+      "small": 1119,
+      "building": 31231
+    },
+    "tonga_35": {
+      "small": 4484,
+      "building": 134843
+    },
+    "viru_22": {
+      "small": 4701,
+      "building": 95738
+    },
+    "zachodniopomorskie_1": {
+      "small": 463,
+      "building": 2911
+    },
+    "lima_21": {
+      "small": 10438,
+      "building": 70430
+    },
+    "niamey_3": {
+      "small": 29841,
+      "building": 240184
+    },
+    "kagera_37": {
+      "small": 5182,
+      "building": 18253
+    },
+    "coxsbazar_5": {
+      "small": 0,
+      "building": 0
+    },
+    "ngaoundere_22": {
+      "small": 4901,
+      "building": 45758
+    },
+    "kujawsko-pomorskie_5": {
+      "small": 13393,
+      "building": 273513
+    },
+    "daressalaam_72": {
+      "small": 8861,
+      "building": 130198
+    },
+    "santiago_61": {
+      "small": 4325,
+      "building": 341971
+    },
+    "duesseldorf_22": {
+      "small": 2234,
+      "building": 162514
+    },
+    "svaneti_65": {
+      "small": 0,
+      "building": 1944
+    },
+    "buenos_aires_62": {
+      "small": 4781,
+      "building": 264538
+    },
+    "pisco_3": {
+      "small": 0,
+      "building": 2245
+    },
+    "pomorskie_24": {
+      "small": 395,
+      "building": 4688
+    },
+    "chincha_11": {
+      "small": 2185,
+      "building": 367487
+    },
+    "san_tome_47": {
+      "small": 26991,
+      "building": 151878
+    },
+    "khartoum_4": {
+      "small": 1902,
+      "building": 283084
+    },
+    "koeln_46": {
+      "small": 3693,
+      "building": 177234
+    },
+    "malopolskie_1": {
+      "small": 745,
+      "building": 745
+    },
+    "mazowieckie_34": {
+      "small": 103,
+      "building": 5497
+    },
+    "pointenoire_6": {
+      "small": 19306,
+      "building": 400225
+    },
+    "ica_47": {
+      "small": 10016,
+      "building": 34802
+    },
+    "vienna_65": {
+      "small": 243,
+      "building": 531037
+    },
+    "rotterdam_46": {
+      "small": 85,
+      "building": 3812
+    },
+    "lodzkie_6": {
+      "small": 0,
+      "building": 2659
+    },
+    "tyrolw_56": {
+      "small": 3449,
+      "building": 256880
+    },
+    "austin_18": {
+      "small": 3137,
+      "building": 121846
+    },
+    "muenster_30": {
+      "small": 4165,
+      "building": 110825
+    },
+    "tokyo_60": {
+      "small": 9396,
+      "building": 110276
+    },
+    "dortmund_61": {
+      "small": 7631,
+      "building": 216312
+    },
+    "piura_21": {
+      "small": 6773,
+      "building": 456457
+    },
+    "zanzibar_74": {
+      "small": 0,
+      "building": 1220
+    },
+    "melbourne_29": {
+      "small": 1266,
+      "building": 530880
+    },
+    "vegas_12": {
+      "small": 3460,
+      "building": 103059
+    },
+    "mahe_63": {
+      "small": 4953,
+      "building": 176601
+    },
+    "al_qurnah_68": {
+      "small": 11401,
+      "building": 491668
+    },
+    "dhaka_23": {
+      "small": 6264,
+      "building": 457180
+    },
+    "maputo_11": {
+      "small": 29491,
+      "building": 258076
+    },
+    "western_12": {
+      "small": 0,
+      "building": 0
+    },
+    "warminsko-mazurskie_8": {
+      "small": 395,
+      "building": 7822
+    },
+    "dowa_22": {
+      "small": 72701,
+      "building": 217950
+    },
+    "lambayeque_39": {
+      "small": 1515,
+      "building": 6143
+    },
+    "podlaskie_1": {
+      "small": 399,
+      "building": 5523
+    },
+    "lohur_40": {
+      "small": 2949,
+      "building": 78375
+    },
+    "aachen_7": {
+      "small": 187,
+      "building": 223593
+    },
+    "baybay_2": {
+      "small": 8463,
+      "building": 217156
+    },
+    "dolnoslaskie_37": {
+      "small": 0,
+      "building": 0
+    },
+    "chicago_34": {
+      "small": 410,
+      "building": 416200
+    },
+    "ulaanbaatar_5": {
+      "small": 48137,
+      "building": 174071
+    },
+    "bielefeld_31": {
+      "small": 5574,
+      "building": 123263
+    },
+    "wielkopolskie_26": {
+      "small": 2445,
+      "building": 10732
+    },
+    "monrovia_59": {
+      "small": 9104,
+      "building": 222444
+    },
+    "chisinau_24": {
+      "small": 3202,
+      "building": 395179
+    },
+    "paris_31": {
+      "small": 0,
+      "building": 32953
+    },
+    "lubuskie_21": {
+      "small": 365,
+      "building": 12234
+    },
+    "abancay_7": {
+      "small": 9238,
+      "building": 289033
+    },
+    "slaskie_22": {
+      "small": 2943,
+      "building": 39109
+    },
+    "kitsap_14": {
+      "small": 6065,
+      "building": 163000
+    },
+    "rosario_6": {
+      "small": 30581,
+      "building": 285941
+    },
+    "chiangmai_15": {
+      "small": 3312,
+      "building": 302586
+    },
+    "soriano_16": {
+      "small": 4984,
+      "building": 379957
+    },
+    "podkarpackie_18": {
+      "small": 6689,
+      "building": 130278
+    },
+    "sechura_22": {
+      "small": 4074,
+      "building": 207792
+    },
+    "accra_69": {
+      "small": 0,
+      "building": 0
+    },
+    "chiclayo_35": {
+      "small": 3743,
+      "building": 18758
+    },
+    "kyoto_7": {
+      "small": 4326,
+      "building": 321276
+    },
+    "rio_39": {
+      "small": 1705,
+      "building": 28425
+    },
+    "christchurch_5": {
+      "small": 6683,
+      "building": 165603
+    },
+    "swietokrzyskie_7": {
+      "small": 130,
+      "building": 130
+    },
+    "tonga_18": {
+      "small": 6553,
+      "building": 81788
+    },
+    "viru_16": {
+      "small": 2424,
+      "building": 281738
+    },
+    "zachodniopomorskie_3": {
+      "small": 506,
+      "building": 506
+    },
+    "lima_17": {
+      "small": 2557,
+      "building": 63889
+    },
+    "niamey_7": {
+      "small": 6023,
+      "building": 123250
+    },
+    "kagera_39": {
+      "small": 5547,
+      "building": 43606
+    },
+    "coxsbazar_44": {
+      "small": 6737,
+      "building": 40338
+    },
+    "ngaoundere_64": {
+      "small": 5396,
+      "building": 24445
+    },
+    "kujawsko-pomorskie_13": {
+      "small": 2503,
+      "building": 154886
+    },
+    "daressalaam_6": {
+      "small": 1227,
+      "building": 157459
+    },
+    "santiago_2": {
+      "small": 4414,
+      "building": 370372
+    },
+    "duesseldorf_49": {
+      "small": 5286,
+      "building": 267823
+    },
+    "svaneti_9": {
+      "small": 1223,
+      "building": 173657
+    },
+    "buenos_aires_32": {
+      "small": 2754,
+      "building": 242185
+    },
+    "pisco_27": {
+      "small": 1758,
+      "building": 50460
+    },
+    "pomorskie_8": {
+      "small": 142,
+      "building": 10720
+    },
+    "chincha_2": {
+      "small": 11953,
+      "building": 379706
+    },
+    "san_tome_3": {
+      "small": 2297,
+      "building": 217820
+    },
+    "khartoum_19": {
+      "small": 2939,
+      "building": 182181
+    },
+    "koeln_34": {
+      "small": 1998,
+      "building": 366625
+    },
+    "malopolskie_29": {
+      "small": 612,
+      "building": 14146
+    },
+    "mazowieckie_27": {
+      "small": 7255,
+      "building": 82241
+    },
+    "ica_31": {
+      "small": 293,
+      "building": 10485
+    },
+    "vienna_30": {
+      "small": 510,
+      "building": 367595
+    },
+    "rotterdam_32": {
+      "small": 0,
+      "building": 124316
+    },
+    "lodzkie_15": {
+      "small": 2543,
+      "building": 90461
+    },
+    "tyrolw_68": {
+      "small": 1033,
+      "building": 1033
+    },
+    "austin_25": {
+      "small": 1094,
+      "building": 336796
+    },
+    "muenster_40": {
+      "small": 1555,
+      "building": 184756
+    },
+    "tokyo_68": {
+      "small": 3253,
+      "building": 359584
+    },
+    "dortmund_29": {
+      "small": 4495,
+      "building": 82971
+    },
+    "piura_41": {
+      "small": 5886,
+      "building": 112500
+    },
+    "zanzibar_118": {
+      "small": 9266,
+      "building": 47054
+    },
+    "melbourne_54": {
+      "small": 0,
+      "building": 37325
+    },
+    "vegas_22": {
+      "small": 5974,
+      "building": 80795
+    },
+    "mahe_29": {
+      "small": 4033,
+      "building": 150919
+    },
+    "al_qurnah_19": {
+      "small": 6055,
+      "building": 442088
+    },
+    "dhaka_11": {
+      "small": 2168,
+      "building": 525450
+    },
+    "maputo_2": {
+      "small": 17522,
+      "building": 306930
+    },
+    "western_23": {
+      "small": 1886,
+      "building": 7687
+    },
+    "warminsko-mazurskie_12": {
+      "small": 0,
+      "building": 14822
+    },
+    "dowa_12": {
+      "small": 698,
+      "building": 13102
+    },
+    "lambayeque_33": {
+      "small": 2833,
+      "building": 376723
+    },
+    "lohur_35": {
+      "small": 300,
+      "building": 11836
+    },
+    "aachen_19": {
+      "small": 4295,
+      "building": 258636
+    },
+    "baybay_19": {
+      "small": 0,
+      "building": 0
+    },
+    "dolnoslaskie_39": {
+      "small": 227,
+      "building": 227
+    },
+    "chicago_18": {
+      "small": 0,
+      "building": 12169
+    },
+    "ulaanbaatar_2": {
+      "small": 45367,
+      "building": 290148
+    },
+    "bielefeld_33": {
+      "small": 3094,
+      "building": 172078
+    },
+    "wielkopolskie_35": {
+      "small": 978,
+      "building": 12987
+    },
+    "monrovia_11": {
+      "small": 7854,
+      "building": 277235
+    },
+    "chisinau_1": {
+      "small": 1541,
+      "building": 383948
+    },
+    "paris_39": {
+      "small": 4153,
+      "building": 48488
+    },
+    "lubuskie_5": {
+      "small": 0,
+      "building": 1816
+    },
+    "abancay_45": {
+      "small": 10829,
+      "building": 183997
+    },
+    "slaskie_32": {
+      "small": 139,
+      "building": 139
+    },
+    "kitsap_27": {
+      "small": 5177,
+      "building": 254157
+    },
+    "rosario_12": {
+      "small": 0,
+      "building": 0
+    },
+    "chiangmai_16": {
+      "small": 5099,
+      "building": 188357
+    },
+    "soriano_11": {
+      "small": 7351,
+      "building": 362689
+    },
+    "podkarpackie_10": {
+      "small": 2352,
+      "building": 25090
+    },
+    "sechura_32": {
+      "small": 2600,
+      "building": 290650
+    },
+    "accra_67": {
+      "small": 5121,
+      "building": 215746
+    },
+    "chiclayo_29": {
+      "small": 1327,
+      "building": 12805
+    },
+    "kyoto_56": {
+      "small": 12186,
+      "building": 322686
+    },
+    "rio_6": {
+      "small": 133,
+      "building": 25796
+    },
+    "christchurch_6": {
+      "small": 482,
+      "building": 6455
+    },
+    "swietokrzyskie_36": {
+      "small": 2869,
+      "building": 73249
+    },
+    "tonga_39": {
+      "small": 1845,
+      "building": 62356
+    },
+    "viru_50": {
+      "small": 3657,
+      "building": 135359
+    },
+    "zachodniopomorskie_9": {
+      "small": 491,
+      "building": 491
+    },
+    "lima_37": {
+      "small": 19732,
+      "building": 52764
+    },
+    "niamey_13": {
+      "small": 22878,
+      "building": 252068
+    },
+    "kagera_13": {
+      "small": 7496,
+      "building": 13676
+    },
+    "coxsbazar_73": {
+      "small": 0,
+      "building": 0
+    },
+    "ngaoundere_66": {
+      "small": 17611,
+      "building": 282563
+    },
+    "kujawsko-pomorskie_1": {
+      "small": 0,
+      "building": 2317
+    },
+    "daressalaam_100": {
+      "small": 1483,
+      "building": 49281
+    },
+    "santiago_29": {
+      "small": 634,
+      "building": 53507
+    },
+    "duesseldorf_70": {
+      "small": 429,
+      "building": 339715
+    },
+    "svaneti_1": {
+      "small": 809,
+      "building": 17793
+    },
+    "buenos_aires_64": {
+      "small": 5341,
+      "building": 429828
+    },
+    "pisco_45": {
+      "small": 3809,
+      "building": 151362
+    },
+    "pomorskie_33": {
+      "small": 1675,
+      "building": 41543
+    },
+    "chincha_3": {
+      "small": 5298,
+      "building": 306252
+    },
+    "san_tome_50": {
+      "small": 18799,
+      "building": 240101
+    },
+    "khartoum_26": {
+      "small": 2044,
+      "building": 248006
+    },
+    "koeln_67": {
+      "small": 1362,
+      "building": 314181
+    },
+    "malopolskie_33": {
+      "small": 345,
+      "building": 18636
+    },
+    "mazowieckie_12": {
+      "small": 0,
+      "building": 6389
+    },
+    "ica_2": {
+      "small": 3148,
+      "building": 144360
+    },
+    "vienna_4": {
+      "small": 1208,
+      "building": 437164
+    },
+    "rotterdam_18": {
+      "small": 1255,
+      "building": 37629
+    },
+    "lodzkie_14": {
+      "small": 0,
+      "building": 8596
+    },
+    "tyrolw_29": {
+      "small": 2967,
+      "building": 230975
+    },
+    "austin_42": {
+      "small": 14508,
+      "building": 146777
+    },
+    "muenster_44": {
+      "small": 856,
+      "building": 36032
+    },
+    "tokyo_3": {
+      "small": 14025,
+      "building": 210600
+    },
+    "dortmund_58": {
+      "small": 673,
+      "building": 381184
+    },
+    "piura_6": {
+      "small": 3411,
+      "building": 47838
+    },
+    "zanzibar_97": {
+      "small": 829,
+      "building": 27846
+    },
+    "melbourne_14": {
+      "small": 519,
+      "building": 498788
+    },
+    "vegas_45": {
+      "small": 0,
+      "building": 126804
+    },
+    "mahe_68": {
+      "small": 4689,
+      "building": 92715
+    },
+    "al_qurnah_58": {
+      "small": 8450,
+      "building": 451298
+    },
+    "dhaka_53": {
+      "small": 3744,
+      "building": 322149
+    },
+    "maputo_5": {
+      "small": 67878,
+      "building": 472055
+    },
+    "western_26": {
+      "small": 18537,
+      "building": 112770
+    },
+    "dowa_20": {
+      "small": 4326,
+      "building": 19666
+    },
+    "lambayeque_3": {
+      "small": 2516,
+      "building": 317643
+    },
+    "lohur_22": {
+      "small": 7268,
+      "building": 210921
+    },
+    "aachen_31": {
+      "small": 3163,
+      "building": 256202
+    },
+    "baybay_25": {
+      "small": 9495,
+      "building": 80384
+    },
+    "dolnoslaskie_1": {
+      "small": 1,
+      "building": 17882
+    },
+    "chicago_36": {
+      "small": 0,
+      "building": 542902
+    },
+    "ulaanbaatar_35": {
+      "small": 58187,
+      "building": 228828
+    },
+    "bielefeld_22": {
+      "small": 1278,
+      "building": 87535
+    },
+    "wielkopolskie_29": {
+      "small": 7363,
+      "building": 184677
+    },
+    "monrovia_49": {
+      "small": 11338,
+      "building": 445199
+    },
+    "chisinau_5": {
+      "small": 4849,
+      "building": 465362
+    },
+    "paris_41": {
+      "small": 0,
+      "building": 85302
+    },
+    "lubuskie_10": {
+      "small": 650,
+      "building": 2731
+    },
+    "abancay_22": {
+      "small": 5337,
+      "building": 377475
+    },
+    "slaskie_24": {
+      "small": 3169,
+      "building": 71212
+    },
+    "kitsap_26": {
+      "small": 7224,
+      "building": 221582
+    },
+    "chiangmai_11": {
+      "small": 5912,
+      "building": 239623
+    },
+    "soriano_13": {
+      "small": 8972,
+      "building": 239911
+    },
+    "podkarpackie_7": {
+      "small": 473,
+      "building": 473
+    },
+    "sechura_24": {
+      "small": 1411,
+      "building": 411859
+    },
+    "accra_51": {
+      "small": 107,
+      "building": 107
+    },
+    "chiclayo_39": {
+      "small": 634,
+      "building": 187275
+    },
+    "kyoto_3": {
+      "small": 7387,
+      "building": 149974
+    },
+    "rio_50": {
+      "small": 8,
+      "building": 118391
+    },
+    "christchurch_38": {
+      "small": 3211,
+      "building": 315063
+    },
+    "swietokrzyskie_35": {
+      "small": 1120,
+      "building": 22208
+    },
+    "tonga_53": {
+      "small": 5891,
+      "building": 88918
+    },
+    "viru_39": {
+      "small": 1371,
+      "building": 3918
+    },
+    "lima_7": {
+      "small": 7661,
+      "building": 149874
+    },
+    "niamey_8": {
+      "small": 16848,
+      "building": 143580
+    },
+    "kagera_41": {
+      "small": 2890,
+      "building": 20219
+    },
+    "coxsbazar_8": {
+      "small": 426,
+      "building": 426
+    },
+    "ngaoundere_25": {
+      "small": 5753,
+      "building": 79515
+    },
+    "kujawsko-pomorskie_19": {
+      "small": 0,
+      "building": 931
+    },
+    "daressalaam_103": {
+      "small": 7614,
+      "building": 106879
+    },
+    "santiago_10": {
+      "small": 4474,
+      "building": 104521
+    },
+    "duesseldorf_54": {
+      "small": 496,
+      "building": 360352
+    },
+    "svaneti_4": {
+      "small": 0,
+      "building": 3602
+    },
+    "buenos_aires_5": {
+      "small": 7778,
+      "building": 389585
+    },
+    "pisco_5": {
+      "small": 0,
+      "building": 0
+    },
+    "pomorskie_17": {
+      "small": 2040,
+      "building": 14732
+    },
+    "chincha_30": {
+      "small": 13667,
+      "building": 307404
+    },
+    "san_tome_17": {
+      "small": 10077,
+      "building": 220077
+    },
+    "khartoum_36": {
+      "small": 11001,
+      "building": 203085
+    },
+    "koeln_37": {
+      "small": 1249,
+      "building": 261058
+    },
+    "malopolskie_26": {
+      "small": 0,
+      "building": 10971
+    },
+    "mazowieckie_22": {
+      "small": 0,
+      "building": 60272
+    },
+    "ica_8": {
+      "small": 9940,
+      "building": 203734
+    },
+    "vienna_40": {
+      "small": 790,
+      "building": 300756
+    },
+    "rotterdam_50": {
+      "small": 364,
+      "building": 294598
+    },
+    "lodzkie_22": {
+      "small": 0,
+      "building": 5051
+    },
+    "tyrolw_43": {
+      "small": 2432,
+      "building": 116413
+    },
+    "austin_27": {
+      "small": 2533,
+      "building": 214986
+    },
+    "muenster_23": {
+      "small": 1962,
+      "building": 108875
+    },
+    "tokyo_39": {
+      "small": 54,
+      "building": 212810
+    },
+    "dortmund_19": {
+      "small": 3131,
+      "building": 62660
+    },
+    "piura_45": {
+      "small": 9268,
+      "building": 87644
+    },
+    "zanzibar_135": {
+      "small": 4003,
+      "building": 33383
+    },
+    "melbourne_62": {
+      "small": 2746,
+      "building": 154069
+    },
+    "vegas_10": {
+      "small": 972,
+      "building": 155073
+    },
+    "mahe_26": {
+      "small": 1438,
+      "building": 123283
+    },
+    "al_qurnah_37": {
+      "small": 1480,
+      "building": 93784
+    },
+    "dhaka_7": {
+      "small": 6272,
+      "building": 215007
+    },
+    "maputo_1": {
+      "small": 27981,
+      "building": 284095
+    },
+    "western_21": {
+      "small": 6993,
+      "building": 40355
+    },
+    "dowa_19": {
+      "small": 21272,
+      "building": 84130
+    },
+    "lambayeque_9": {
+      "small": 2894,
+      "building": 706031
+    },
+    "lohur_34": {
+      "small": 1194,
+      "building": 9148
+    },
+    "aachen_22": {
+      "small": 1921,
+      "building": 127544
+    },
+    "baybay_55": {
+      "small": 7348,
+      "building": 54457
+    },
+    "dolnoslaskie_19": {
+      "small": 1689,
+      "building": 10857
+    },
+    "chicago_49": {
+      "small": 2520,
+      "building": 510715
+    },
+    "ulaanbaatar_6": {
+      "small": 27638,
+      "building": 46471
+    },
+    "bielefeld_39": {
+      "small": 1528,
+      "building": 95830
+    },
+    "wielkopolskie_19": {
+      "small": 6244,
+      "building": 176246
+    },
+    "monrovia_19": {
+      "small": 2514,
+      "building": 477742
+    },
+    "chisinau_18": {
+      "small": 6599,
+      "building": 364587
+    },
+    "paris_24": {
+      "small": 2960,
+      "building": 51980
+    },
+    "lubuskie_4": {
+      "small": 4361,
+      "building": 20590
+    },
+    "abancay_12": {
+      "small": 3708,
+      "building": 56272
+    },
+    "slaskie_26": {
+      "small": 4432,
+      "building": 16304
+    },
+    "kitsap_49": {
+      "small": 441,
+      "building": 34279
+    },
+    "chiangmai_14": {
+      "small": 491,
+      "building": 78037
+    },
+    "soriano_5": {
+      "small": 8762,
+      "building": 169100
+    },
+    "podkarpackie_13": {
+      "small": 1784,
+      "building": 25769
+    },
+    "sechura_28": {
+      "small": 2167,
+      "building": 398244
+    },
+    "accra_6": {
+      "small": 8019,
+      "building": 543534
+    },
+    "chiclayo_42": {
+      "small": 2260,
+      "building": 21379
+    },
+    "kyoto_4": {
+      "small": 7111,
+      "building": 183773
+    },
+    "rio_42": {
+      "small": 500,
+      "building": 99054
+    },
+    "christchurch_53": {
+      "small": 1687,
+      "building": 80236
+    },
+    "swietokrzyskie_39": {
+      "small": 466,
+      "building": 38862
+    },
+    "tonga_1": {
+      "small": 9316,
+      "building": 233402
+    },
+    "viru_5": {
+      "small": 838,
+      "building": 588873
+    },
+    "lima_34": {
+      "small": 3370,
+      "building": 221413
+    },
+    "kagera_66": {
+      "small": 4171,
+      "building": 83098
+    },
+    "coxsbazar_66": {
+      "small": 0,
+      "building": 0
+    },
+    "ngaoundere_55": {
+      "small": 6879,
+      "building": 148784
+    },
+    "kujawsko-pomorskie_16": {
+      "small": 1652,
+      "building": 27708
+    },
+    "daressalaam_39": {
+      "small": 40622,
+      "building": 415270
+    },
+    "santiago_67": {
+      "small": 812,
+      "building": 26239
+    },
+    "duesseldorf_10": {
+      "small": 1951,
+      "building": 223958
+    },
+    "svaneti_29": {
+      "small": 2636,
+      "building": 41299
+    },
+    "buenos_aires_47": {
+      "small": 8352,
+      "building": 308897
+    },
+    "pisco_17": {
+      "small": 7413,
+      "building": 126826
+    },
+    "pomorskie_9": {
+      "small": 131,
+      "building": 5495
+    },
+    "chincha_40": {
+      "small": 458,
+      "building": 18622
+    },
+    "san_tome_49": {
+      "small": 19723,
+      "building": 284712
+    },
+    "khartoum_58": {
+      "small": 6051,
+      "building": 154655
+    },
+    "koeln_64": {
+      "small": 1582,
+      "building": 300113
+    },
+    "malopolskie_34": {
+      "small": 0,
+      "building": 23903
+    },
+    "mazowieckie_5": {
+      "small": 1611,
+      "building": 32816
+    },
+    "ica_48": {
+      "small": 9324,
+      "building": 271831
+    },
+    "vienna_17": {
+      "small": 1062,
+      "building": 409356
+    },
+    "rotterdam_44": {
+      "small": 0,
+      "building": 113676
+    },
+    "lodzkie_4": {
+      "small": 0,
+      "building": 7545
+    },
+    "tyrolw_66": {
+      "small": 4095,
+      "building": 124310
+    },
+    "austin_10": {
+      "small": 1520,
+      "building": 147275
+    },
+    "muenster_62": {
+      "small": 1687,
+      "building": 68247
+    },
+    "tokyo_51": {
+      "small": 3313,
+      "building": 125669
+    },
+    "dortmund_14": {
+      "small": 4206,
+      "building": 170055
+    },
+    "piura_39": {
+      "small": 0,
+      "building": 0
+    },
+    "zanzibar_9": {
+      "small": 6206,
+      "building": 10645
+    },
+    "melbourne_50": {
+      "small": 2486,
+      "building": 163140
+    },
+    "vegas_37": {
+      "small": 534,
+      "building": 54867
+    },
+    "mahe_2": {
+      "small": 2734,
+      "building": 50236
+    },
+    "al_qurnah_21": {
+      "small": 10756,
+      "building": 341401
+    },
+    "dhaka_45": {
+      "small": 5204,
+      "building": 525645
+    },
+    "maputo_17": {
+      "small": 41948,
+      "building": 492534
+    },
+    "western_2": {
+      "small": 0,
+      "building": 0
+    },
+    "dowa_11": {
+      "small": 99626,
+      "building": 550543
+    },
+    "lambayeque_24": {
+      "small": 0,
+      "building": 0
+    },
+    "lohur_28": {
+      "small": 5147,
+      "building": 155819
+    },
+    "aachen_10": {
+      "small": 295,
+      "building": 16320
+    },
+    "baybay_42": {
+      "small": 6238,
+      "building": 33367
+    },
+    "dolnoslaskie_33": {
+      "small": 804,
+      "building": 2090
+    },
+    "chicago_20": {
+      "small": 16689,
+      "building": 381764
+    },
+    "ulaanbaatar_45": {
+      "small": 36743,
+      "building": 68943
+    },
+    "bielefeld_29": {
+      "small": 2141,
+      "building": 80613
+    },
+    "wielkopolskie_12": {
+      "small": 1559,
+      "building": 63238
+    },
+    "monrovia_57": {
+      "small": 6018,
+      "building": 64332
+    },
+    "chisinau_57": {
+      "small": 3049,
+      "building": 393728
+    },
+    "paris_64": {
+      "small": 6242,
+      "building": 78614
+    },
+    "lubuskie_13": {
+      "small": 3190,
+      "building": 26935
+    },
+    "abancay_11": {
+      "small": 2566,
+      "building": 94846
+    },
+    "slaskie_14": {
+      "small": 297,
+      "building": 17677
+    },
+    "kitsap_23": {
+      "small": 7609,
+      "building": 225587
+    },
+    "chiangmai_2": {
+      "small": 1049,
+      "building": 20489
+    },
+    "soriano_6": {
+      "small": 5131,
+      "building": 295131
+    },
+    "podkarpackie_9": {
+      "small": 774,
+      "building": 2539
+    },
+    "sechura_17": {
+      "small": 267,
+      "building": 102678
+    },
+    "accra_43": {
+      "small": 715,
+      "building": 11850
+    },
+    "chiclayo_45": {
+      "small": 158,
+      "building": 1387
+    },
+    "kyoto_67": {
+      "small": 10964,
+      "building": 263494
+    },
+    "rio_68": {
+      "small": 173,
+      "building": 683
+    },
+    "christchurch_66": {
+      "small": 0,
+      "building": 1485
+    },
+    "swietokrzyskie_11": {
+      "small": 0,
+      "building": 66746
+    },
+    "tonga_7": {
+      "small": 9033,
+      "building": 174825
+    },
+    "viru_40": {
+      "small": 612,
+      "building": 2493
+    },
+    "lima_16": {
+      "small": 4523,
+      "building": 155378
+    },
+    "kagera_32": {
+      "small": 11652,
+      "building": 60408
+    },
+    "coxsbazar_62": {
+      "small": 46896,
+      "building": 323050
+    },
+    "ngaoundere_53": {
+      "small": 11635,
+      "building": 213509
+    },
+    "kujawsko-pomorskie_11": {
+      "small": 1701,
+      "building": 87499
+    },
+    "daressalaam_32": {
+      "small": 9209,
+      "building": 353276
+    },
+    "santiago_20": {
+      "small": 901,
+      "building": 274954
+    },
+    "duesseldorf_16": {
+      "small": 0,
+      "building": 0
+    },
+    "svaneti_14": {
+      "small": 1415,
+      "building": 145808
+    },
+    "buenos_aires_6": {
+      "small": 10353,
+      "building": 296509
+    },
+    "pisco_48": {
+      "small": 1707,
+      "building": 87225
+    },
+    "pomorskie_32": {
+      "small": 4635,
+      "building": 85844
+    },
+    "chincha_4": {
+      "small": 7479,
+      "building": 367348
+    },
+    "san_tome_35": {
+      "small": 5691,
+      "building": 105850
+    },
+    "khartoum_68": {
+      "small": 2248,
+      "building": 134610
+    },
+    "koeln_63": {
+      "small": 550,
+      "building": 467481
+    },
+    "malopolskie_23": {
+      "small": 0,
+      "building": 10998
+    },
+    "mazowieckie_2": {
+      "small": 707,
+      "building": 67653
+    },
+    "ica_27": {
+      "small": 2960,
+      "building": 33159
+    },
+    "vienna_13": {
+      "small": 1306,
+      "building": 595434
+    },
+    "rotterdam_47": {
+      "small": 277,
+      "building": 3682
+    },
+    "lodzkie_11": {
+      "small": 0,
+      "building": 3597
+    },
+    "tyrolw_5": {
+      "small": 836,
+      "building": 836
+    },
+    "austin_50": {
+      "small": 2401,
+      "building": 265942
+    },
+    "muenster_15": {
+      "small": 621,
+      "building": 180596
+    },
+    "tokyo_48": {
+      "small": 11047,
+      "building": 285658
+    },
+    "dortmund_31": {
+      "small": 10302,
+      "building": 186977
+    },
+    "piura_20": {
+      "small": 4125,
+      "building": 92727
+    },
+    "zanzibar_37": {
+      "small": 752,
+      "building": 5865
+    },
+    "melbourne_61": {
+      "small": 0,
+      "building": 92297
+    },
+    "vegas_35": {
+      "small": 0,
+      "building": 86211
+    },
+    "mahe_52": {
+      "small": 1654,
+      "building": 184596
+    },
+    "al_qurnah_65": {
+      "small": 19446,
+      "building": 388750
+    },
+    "dhaka_33": {
+      "small": 7895,
+      "building": 534123
+    },
+    "western_24": {
+      "small": 0,
+      "building": 0
+    },
+    "dowa_14": {
+      "small": 117768,
+      "building": 405309
+    },
+    "lambayeque_1": {
+      "small": 2532,
+      "building": 42158
+    },
+    "lohur_25": {
+      "small": 1,
+      "building": 1
+    },
+    "aachen_47": {
+      "small": 1574,
+      "building": 28788
+    },
+    "baybay_20": {
+      "small": 7311,
+      "building": 402377
+    },
+    "dolnoslaskie_36": {
+      "small": 451,
+      "building": 451
+    },
+    "chicago_10": {
+      "small": 13024,
+      "building": 387701
+    },
+    "ulaanbaatar_14": {
+      "small": 47699,
+      "building": 219074
+    },
+    "bielefeld_57": {
+      "small": 274,
+      "building": 9068
+    },
+    "wielkopolskie_22": {
+      "small": 6445,
+      "building": 181590
+    },
+    "monrovia_7": {
+      "small": 6833,
+      "building": 265830
+    },
+    "chisinau_10": {
+      "small": 625,
+      "building": 344406
+    },
+    "paris_46": {
+      "small": 2153,
+      "building": 98622
+    },
+    "lubuskie_3": {
+      "small": 0,
+      "building": 2194
+    },
+    "abancay_24": {
+      "small": 346,
+      "building": 2628
+    },
+    "slaskie_1": {
+      "small": 2689,
+      "building": 109382
+    },
+    "kitsap_34": {
+      "small": 587,
+      "building": 587
+    },
+    "chiangmai_12": {
+      "small": 2614,
+      "building": 163569
+    },
+    "soriano_10": {
+      "small": 13373,
+      "building": 167174
+    },
+    "podkarpackie_15": {
+      "small": 0,
+      "building": 3405
+    },
+    "sechura_3": {
+      "small": 1894,
+      "building": 267902
+    },
+    "accra_49": {
+      "small": 218,
+      "building": 12554
+    },
+    "chiclayo_30": {
+      "small": 631,
+      "building": 4400
+    },
+    "kyoto_20": {
+      "small": 11317,
+      "building": 282955
+    },
+    "rio_3": {
+      "small": 3301,
+      "building": 55975
+    },
+    "christchurch_35": {
+      "small": 24590,
+      "building": 251853
+    },
+    "swietokrzyskie_17": {
+      "small": 978,
+      "building": 25793
+    },
+    "tonga_68": {
+      "small": 6632,
+      "building": 198055
+    },
+    "viru_11": {
+      "small": 9998,
+      "building": 200778
+    },
+    "lima_1": {
+      "small": 1399,
+      "building": 243823
+    },
+    "kagera_50": {
+      "small": 8566,
+      "building": 55521
+    },
+    "coxsbazar_21": {
+      "small": 10106,
+      "building": 63432
+    },
+    "ngaoundere_61": {
+      "small": 11351,
+      "building": 101876
+    },
+    "kujawsko-pomorskie_2": {
+      "small": 0,
+      "building": 973
+    },
+    "daressalaam_98": {
+      "small": 11864,
+      "building": 220966
+    },
+    "santiago_18": {
+      "small": 4375,
+      "building": 261191
+    },
+    "duesseldorf_53": {
+      "small": 3233,
+      "building": 183593
+    },
+    "svaneti_60": {
+      "small": 0,
+      "building": 0
+    },
+    "buenos_aires_12": {
+      "small": 6765,
+      "building": 19652
+    },
+    "pisco_6": {
+      "small": 2682,
+      "building": 18964
+    },
+    "pomorskie_20": {
+      "small": 878,
+      "building": 13722
+    },
+    "chincha_31": {
+      "small": 1645,
+      "building": 162168
+    },
+    "san_tome_10": {
+      "small": 39612,
+      "building": 224488
+    },
+    "khartoum_2": {
+      "small": 3537,
+      "building": 174182
+    },
+    "koeln_19": {
+      "small": 4245,
+      "building": 150411
+    },
+    "malopolskie_21": {
+      "small": 0,
+      "building": 8122
+    },
+    "mazowieckie_14": {
+      "small": 0,
+      "building": 5707
+    },
+    "ica_25": {
+      "small": 144,
+      "building": 10549
+    },
+    "vienna_35": {
+      "small": 774,
+      "building": 235235
+    },
+    "rotterdam_43": {
+      "small": 65,
+      "building": 126749
+    },
+    "lodzkie_3": {
+      "small": 499,
+      "building": 26193
+    },
+    "tyrolw_7": {
+      "small": 1064,
+      "building": 77780
+    },
+    "austin_43": {
+      "small": 5992,
+      "building": 129355
+    },
+    "muenster_43": {
+      "small": 4999,
+      "building": 158463
+    },
+    "tokyo_67": {
+      "small": 17467,
+      "building": 276927
+    },
+    "dortmund_37": {
+      "small": 459,
+      "building": 13095
+    },
+    "piura_26": {
+      "small": 4267,
+      "building": 545333
+    },
+    "zanzibar_17": {
+      "small": 68,
+      "building": 857
+    },
+    "melbourne_37": {
+      "small": 7888,
+      "building": 442917
+    },
+    "vegas_7": {
+      "small": 776,
+      "building": 92989
+    },
+    "mahe_20": {
+      "small": 0,
+      "building": 0
+    },
+    "al_qurnah_29": {
+      "small": 2231,
+      "building": 650726
+    },
+    "dhaka_40": {
+      "small": 11028,
+      "building": 417273
+    },
+    "western_11": {
+      "small": 0,
+      "building": 0
+    },
+    "dowa_18": {
+      "small": 60522,
+      "building": 246400
+    },
+    "lambayeque_7": {
+      "small": 491,
+      "building": 481635
+    },
+    "lohur_19": {
+      "small": 4780,
+      "building": 32193
+    },
+    "aachen_9": {
+      "small": 0,
+      "building": 180850
+    },
+    "baybay_11": {
+      "small": 2852,
+      "building": 10196
+    },
+    "dolnoslaskie_26": {
+      "small": 0,
+      "building": 4728
+    },
+    "chicago_45": {
+      "small": 9706,
+      "building": 382242
+    },
+    "ulaanbaatar_36": {
+      "small": 36558,
+      "building": 118474
+    },
+    "bielefeld_46": {
+      "small": 39,
+      "building": 156919
+    },
+    "wielkopolskie_6": {
+      "small": 210,
+      "building": 2252
+    },
+    "monrovia_67": {
+      "small": 4396,
+      "building": 238892
+    },
+    "chisinau_25": {
+      "small": 2558,
+      "building": 156193
+    },
+    "paris_9": {
+      "small": 3651,
+      "building": 97928
+    },
+    "lubuskie_1": {
+      "small": 422,
+      "building": 422
+    },
+    "abancay_43": {
+      "small": 4078,
+      "building": 393000
+    },
+    "slaskie_13": {
+      "small": 1931,
+      "building": 150514
+    },
+    "kitsap_15": {
+      "small": 4666,
+      "building": 211335
+    },
+    "chiangmai_10": {
+      "small": 1099,
+      "building": 37776
+    },
+    "soriano_18": {
+      "small": 8328,
+      "building": 134588
+    },
+    "podkarpackie_5": {
+      "small": 1356,
+      "building": 16739
+    },
+    "sechura_13": {
+      "small": 7588,
+      "building": 187170
+    },
+    "accra_65": {
+      "small": 4084,
+      "building": 112879
+    },
+    "chiclayo_50": {
+      "small": 1103,
+      "building": 32249
+    },
+    "kyoto_12": {
+      "small": 8326,
+      "building": 255380
+    },
+    "rio_62": {
+      "small": 1159,
+      "building": 24007
+    },
+    "christchurch_15": {
+      "small": 304,
+      "building": 304
+    },
+    "swietokrzyskie_3": {
+      "small": 188,
+      "building": 3030
+    },
+    "tonga_4": {
+      "small": 6908,
+      "building": 350562
+    },
+    "viru_48": {
+      "small": 10667,
+      "building": 155646
+    },
+    "lima_45": {
+      "small": 12172,
+      "building": 46707
+    },
+    "kagera_27": {
+      "small": 4322,
+      "building": 31497
+    },
+    "coxsbazar_48": {
+      "small": 1729,
+      "building": 11870
+    },
+    "ngaoundere_2": {
+      "small": 12993,
+      "building": 418498
+    },
+    "kujawsko-pomorskie_4": {
+      "small": 5577,
+      "building": 186576
+    },
+    "daressalaam_7": {
+      "small": 8144,
+      "building": 373813
+    },
+    "santiago_35": {
+      "small": 1173,
+      "building": 321412
+    },
+    "duesseldorf_13": {
+      "small": 170,
+      "building": 64079
+    },
+    "svaneti_6": {
+      "small": 322,
+      "building": 1517
+    },
+    "buenos_aires_4": {
+      "small": 604,
+      "building": 33404
+    },
+    "pisco_23": {
+      "small": 1264,
+      "building": 16272
+    },
+    "pomorskie_34": {
+      "small": 18,
+      "building": 17656
+    },
+    "chincha_39": {
+      "small": 74,
+      "building": 74
+    },
+    "san_tome_39": {
+      "small": 8064,
+      "building": 327945
+    },
+    "khartoum_22": {
+      "small": 3882,
+      "building": 151451
+    },
+    "koeln_68": {
+      "small": 2232,
+      "building": 164993
+    },
+    "malopolskie_14": {
+      "small": 60,
+      "building": 60
+    },
+    "mazowieckie_6": {
+      "small": 868,
+      "building": 232299
+    },
+    "ica_4": {
+      "small": 5648,
+      "building": 297515
+    },
+    "vienna_22": {
+      "small": 1547,
+      "building": 224701
+    },
+    "rotterdam_9": {
+      "small": 819,
+      "building": 174717
+    },
+    "lodzkie_24": {
+      "small": 0,
+      "building": 36421
+    },
+    "tyrolw_41": {
+      "small": 3385,
+      "building": 4645
+    },
+    "austin_49": {
+      "small": 9243,
+      "building": 130862
+    },
+    "muenster_11": {
+      "small": 873,
+      "building": 23457
+    },
+    "tokyo_34": {
+      "small": 7642,
+      "building": 231976
+    },
+    "dortmund_26": {
+      "small": 2440,
+      "building": 16348
+    },
+    "piura_5": {
+      "small": 4907,
+      "building": 118824
+    },
+    "zanzibar_54": {
+      "small": 0,
+      "building": 0
+    },
+    "melbourne_68": {
+      "small": 2603,
+      "building": 162654
+    },
+    "vegas_39": {
+      "small": 0,
+      "building": 24572
+    },
+    "mahe_48": {
+      "small": 4003,
+      "building": 246021
+    },
+    "al_qurnah_49": {
+      "small": 12370,
+      "building": 517582
+    },
+    "dhaka_31": {
+      "small": 1402,
+      "building": 9057
+    },
+    "western_10": {
+      "small": 9768,
+      "building": 93474
+    },
+    "dowa_21": {
+      "small": 83421,
+      "building": 284876
+    },
+    "lambayeque_13": {
+      "small": 6447,
+      "building": 329049
+    },
+    "lohur_9": {
+      "small": 5785,
+      "building": 210764
+    },
+    "aachen_43": {
+      "small": 3556,
+      "building": 248131
+    },
+    "baybay_8": {
+      "small": 3857,
+      "building": 69203
+    },
+    "dolnoslaskie_29": {
+      "small": 6621,
+      "building": 110477
+    },
+    "chicago_2": {
+      "small": 3587,
+      "building": 249049
+    },
+    "ulaanbaatar_17": {
+      "small": 53627,
+      "building": 231443
+    },
+    "bielefeld_34": {
+      "small": 0,
+      "building": 9446
+    },
+    "wielkopolskie_20": {
+      "small": 1045,
+      "building": 151248
+    },
+    "monrovia_27": {
+      "small": 8132,
+      "building": 157883
+    },
+    "chisinau_14": {
+      "small": 1179,
+      "building": 1179
+    },
+    "paris_59": {
+      "small": 11737,
+      "building": 97847
+    },
+    "lubuskie_6": {
+      "small": 2742,
+      "building": 71979
+    },
+    "abancay_28": {
+      "small": 9547,
+      "building": 393084
+    },
+    "slaskie_2": {
+      "small": 1533,
+      "building": 5311
+    },
+    "kitsap_29": {
+      "small": 522,
+      "building": 3359
+    },
+    "podkarpackie_4": {
+      "small": 0,
+      "building": 10480
+    },
+    "sechura_29": {
+      "small": 5333,
+      "building": 158202
+    },
+    "accra_39": {
+      "small": 0,
+      "building": 83220
+    },
+    "chiclayo_23": {
+      "small": 481,
+      "building": 480193
+    },
+    "kyoto_6": {
+      "small": 2801,
+      "building": 63079
+    },
+    "rio_59": {
+      "small": 211,
+      "building": 92822
+    },
+    "christchurch_40": {
+      "small": 20545,
+      "building": 315955
+    },
+    "swietokrzyskie_1": {
+      "small": 75,
+      "building": 75
+    },
+    "tonga_28": {
+      "small": 8699,
+      "building": 154666
+    },
+    "viru_1": {
+      "small": 3162,
+      "building": 359921
+    },
+    "lima_10": {
+      "small": 5908,
+      "building": 105561
+    },
+    "kagera_22": {
+      "small": 9031,
+      "building": 41728
+    },
+    "coxsbazar_68": {
+      "small": 4450,
+      "building": 20994
+    },
+    "ngaoundere_4": {
+      "small": 3507,
+      "building": 61189
+    },
+    "kujawsko-pomorskie_10": {
+      "small": 6458,
+      "building": 37671
+    },
+    "daressalaam_56": {
+      "small": 14667,
+      "building": 535875
+    },
+    "santiago_22": {
+      "small": 386,
+      "building": 17269
+    },
+    "duesseldorf_41": {
+      "small": 257,
+      "building": 533353
+    },
+    "svaneti_66": {
+      "small": 896,
+      "building": 896
+    },
+    "buenos_aires_40": {
+      "small": 2690,
+      "building": 516700
+    },
+    "pisco_9": {
+      "small": 360,
+      "building": 360
+    },
+    "pomorskie_30": {
+      "small": 1022,
+      "building": 20191
+    },
+    "chincha_26": {
+      "small": 7790,
+      "building": 410625
+    },
+    "san_tome_44": {
+      "small": 6536,
+      "building": 265031
+    },
+    "khartoum_61": {
+      "small": 2465,
+      "building": 172135
+    },
+    "koeln_44": {
+      "small": 4915,
+      "building": 173720
+    },
+    "malopolskie_31": {
+      "small": 987,
+      "building": 26165
+    },
+    "mazowieckie_30": {
+      "small": 1384,
+      "building": 14186
+    },
+    "ica_37": {
+      "small": 4803,
+      "building": 521369
+    },
+    "vienna_25": {
+      "small": 1675,
+      "building": 550785
+    },
+    "rotterdam_49": {
+      "small": 193,
+      "building": 355505
+    },
+    "lodzkie_7": {
+      "small": 1748,
+      "building": 7736
+    },
+    "tyrolw_62": {
+      "small": 0,
+      "building": 108435
+    },
+    "austin_30": {
+      "small": 41,
+      "building": 156678
+    },
+    "muenster_52": {
+      "small": 5070,
+      "building": 126426
+    },
+    "tokyo_33": {
+      "small": 3340,
+      "building": 171896
+    },
+    "dortmund_60": {
+      "small": 6778,
+      "building": 161061
+    },
+    "piura_19": {
+      "small": 3659,
+      "building": 461866
+    },
+    "zanzibar_19": {
+      "small": 1950,
+      "building": 4000
+    },
+    "melbourne_45": {
+      "small": 3533,
+      "building": 305651
+    },
+    "vegas_6": {
+      "small": 4051,
+      "building": 150881
+    },
+    "mahe_39": {
+      "small": 1831,
+      "building": 160846
+    },
+    "al_qurnah_43": {
+      "small": 407,
+      "building": 39050
+    },
+    "dhaka_36": {
+      "small": 5930,
+      "building": 417490
+    },
+    "western_3": {
+      "small": 1020,
+      "building": 6995
+    },
+    "dowa_8": {
+      "small": 107987,
+      "building": 431601
+    },
+    "lambayeque_12": {
+      "small": 3752,
+      "building": 286414
+    },
+    "lohur_5": {
+      "small": 5412,
+      "building": 183694
+    },
+    "aachen_59": {
+      "small": 1588,
+      "building": 190770
+    },
+    "baybay_24": {
+      "small": 309,
+      "building": 3063
+    },
+    "dolnoslaskie_16": {
+      "small": 928,
+      "building": 8311
+    },
+    "chicago_25": {
+      "small": 48395,
+      "building": 397820
+    },
+    "ulaanbaatar_9": {
+      "small": 36097,
+      "building": 285067
+    },
+    "bielefeld_20": {
+      "small": 5558,
+      "building": 121737
+    },
+    "wielkopolskie_4": {
+      "small": 0,
+      "building": 0
+    },
+    "monrovia_32": {
+      "small": 9903,
+      "building": 228178
+    },
+    "chisinau_6": {
+      "small": 166,
+      "building": 571671
+    },
+    "paris_22": {
+      "small": 9239,
+      "building": 95423
+    },
+    "lubuskie_19": {
+      "small": 5604,
+      "building": 50219
+    },
+    "abancay_48": {
+      "small": 3399,
+      "building": 538355
+    },
+    "slaskie_35": {
+      "small": 10751,
+      "building": 67592
+    },
+    "kitsap_39": {
+      "small": 1892,
+      "building": 191678
+    },
+    "sechura_39": {
+      "small": 5485,
+      "building": 395106
+    },
+    "accra_68": {
+      "small": 7080,
+      "building": 490848
+    },
+    "chiclayo_20": {
+      "small": 0,
+      "building": 0
+    },
+    "kyoto_60": {
+      "small": 4307,
+      "building": 406078
+    },
+    "rio_34": {
+      "small": 487,
+      "building": 71325
+    },
+    "christchurch_63": {
+      "small": 12411,
+      "building": 138929
+    },
+    "swietokrzyskie_8": {
+      "small": 586,
+      "building": 23151
+    },
+    "tonga_37": {
+      "small": 3831,
+      "building": 39206
+    },
+    "viru_30": {
+      "small": 2575,
+      "building": 232679
+    },
+    "lima_33": {
+      "small": 3572,
+      "building": 96893
+    },
+    "kagera_1": {
+      "small": 864,
+      "building": 63024
+    },
+    "coxsbazar_43": {
+      "small": 3400,
+      "building": 24597
+    },
+    "ngaoundere_3": {
+      "small": 28896,
+      "building": 215701
+    },
+    "daressalaam_99": {
+      "small": 5433,
+      "building": 39638
+    },
+    "santiago_41": {
+      "small": 2252,
+      "building": 549585
+    },
+    "duesseldorf_43": {
+      "small": 4526,
+      "building": 219668
+    },
+    "svaneti_24": {
+      "small": 0,
+      "building": 51260
+    },
+    "buenos_aires_60": {
+      "small": 7216,
+      "building": 205771
+    },
+    "pisco_12": {
+      "small": 0,
+      "building": 0
+    },
+    "pomorskie_10": {
+      "small": 270,
+      "building": 24199
+    },
+    "chincha_14": {
+      "small": 5416,
+      "building": 200579
+    },
+    "san_tome_31": {
+      "small": 20520,
+      "building": 235667
+    },
+    "khartoum_20": {
+      "small": 3362,
+      "building": 144882
+    },
+    "koeln_4": {
+      "small": 90,
+      "building": 8309
+    },
+    "malopolskie_19": {
+      "small": 1730,
+      "building": 33260
+    },
+    "mazowieckie_21": {
+      "small": 1884,
+      "building": 62911
+    },
+    "ica_23": {
+      "small": 813,
+      "building": 5964
+    },
+    "vienna_14": {
+      "small": 1646,
+      "building": 506183
+    },
+    "rotterdam_33": {
+      "small": 62,
+      "building": 101178
+    },
+    "tyrolw_21": {
+      "small": 6347,
+      "building": 293237
+    },
+    "austin_19": {
+      "small": 546,
+      "building": 13049
+    },
+    "muenster_22": {
+      "small": 2664,
+      "building": 230142
+    },
+    "tokyo_49": {
+      "small": 650,
+      "building": 290344
+    },
+    "dortmund_69": {
+      "small": 720,
+      "building": 302129
+    },
+    "piura_30": {
+      "small": 1396,
+      "building": 124339
+    },
+    "zanzibar_93": {
+      "small": 1095,
+      "building": 83040
+    },
+    "melbourne_40": {
+      "small": 13939,
+      "building": 407663
+    },
+    "vegas_25": {
+      "small": 0,
+      "building": 43197
+    },
+    "mahe_12": {
+      "small": 1958,
+      "building": 23649
+    },
+    "al_qurnah_70": {
+      "small": 1397,
+      "building": 240201
+    },
+    "dhaka_43": {
+      "small": 338,
+      "building": 490776
+    },
+    "western_22": {
+      "small": 32831,
+      "building": 199675
+    },
+    "lambayeque_48": {
+      "small": 2670,
+      "building": 252720
+    },
+    "lohur_1": {
+      "small": 4978,
+      "building": 154701
+    },
+    "aachen_37": {
+      "small": 2447,
+      "building": 102120
+    },
+    "baybay_41": {
+      "small": 4296,
+      "building": 55638
+    },
+    "dolnoslaskie_25": {
+      "small": 4000,
+      "building": 79085
+    },
+    "chicago_24": {
+      "small": 10362,
+      "building": 96013
+    },
+    "ulaanbaatar_33": {
+      "small": 49175,
+      "building": 177079
+    },
+    "bielefeld_40": {
+      "small": 701,
+      "building": 334070
+    },
+    "wielkopolskie_10": {
+      "small": 1055,
+      "building": 6308
+    },
+    "monrovia_12": {
+      "small": 4018,
+      "building": 209824
+    },
+    "chisinau_9": {
+      "small": 953,
+      "building": 511469
+    },
+    "paris_65": {
+      "small": 4254,
+      "building": 95434
+    },
+    "abancay_18": {
+      "small": 7058,
+      "building": 344969
+    },
+    "slaskie_17": {
+      "small": 1083,
+      "building": 1083
+    },
+    "kitsap_31": {
+      "small": 3843,
+      "building": 129628
+    },
+    "sechura_31": {
+      "small": 2911,
+      "building": 162552
+    },
+    "accra_12": {
+      "small": 825,
+      "building": 806145
+    },
+    "chiclayo_34": {
+      "small": 2979,
+      "building": 126801
+    },
+    "kyoto_15": {
+      "small": 4682,
+      "building": 215181
+    },
+    "rio_14": {
+      "small": 554,
+      "building": 58230
+    },
+    "christchurch_2": {
+      "small": 13024,
+      "building": 101016
+    },
+    "swietokrzyskie_18": {
+      "small": 0,
+      "building": 1712
+    },
+    "tonga_38": {
+      "small": 4389,
+      "building": 90216
+    },
+    "viru_36": {
+      "small": 811,
+      "building": 11501
+    },
+    "lima_44": {
+      "small": 28233,
+      "building": 206667
+    },
+    "kagera_26": {
+      "small": 10557,
+      "building": 69579
+    },
+    "coxsbazar_7": {
+      "small": 5477,
+      "building": 17895
+    },
+    "ngaoundere_51": {
+      "small": 7193,
+      "building": 102638
+    },
+    "daressalaam_43": {
+      "small": 37923,
+      "building": 496136
+    },
+    "santiago_64": {
+      "small": 797,
+      "building": 77996
+    },
+    "duesseldorf_12": {
+      "small": 2816,
+      "building": 199154
+    },
+    "svaneti_68": {
+      "small": 0,
+      "building": 0
+    },
+    "buenos_aires_27": {
+      "small": 6818,
+      "building": 351750
+    },
+    "pisco_7": {
+      "small": 2095,
+      "building": 235915
+    },
+    "pomorskie_29": {
+      "small": 465,
+      "building": 4727
+    },
+    "chincha_5": {
+      "small": 5224,
+      "building": 234738
+    },
+    "san_tome_13": {
+      "small": 18343,
+      "building": 263036
+    },
+    "khartoum_16": {
+      "small": 239,
+      "building": 103562
+    },
+    "koeln_38": {
+      "small": 266,
+      "building": 340482
+    },
+    "malopolskie_17": {
+      "small": 3072,
+      "building": 46697
+    },
+    "mazowieckie_25": {
+      "small": 1491,
+      "building": 9470
+    },
+    "ica_26": {
+      "small": 327,
+      "building": 1828
+    },
+    "vienna_51": {
+      "small": 1885,
+      "building": 376251
+    },
+    "rotterdam_13": {
+      "small": 319,
+      "building": 347031
+    },
+    "tyrolw_8": {
+      "small": 852,
+      "building": 50198
+    },
+    "austin_35": {
+      "small": 6562,
+      "building": 81843
+    },
+    "muenster_4": {
+      "small": 1564,
+      "building": 69524
+    },
+    "tokyo_50": {
+      "small": 1384,
+      "building": 22468
+    },
+    "dortmund_50": {
+      "small": 1787,
+      "building": 194000
+    },
+    "piura_31": {
+      "small": 7670,
+      "building": 447868
+    },
+    "zanzibar_27": {
+      "small": 933,
+      "building": 3910
+    },
+    "melbourne_3": {
+      "small": 1460,
+      "building": 373576
+    },
+    "vegas_30": {
+      "small": 679,
+      "building": 79385
+    },
+    "mahe_4": {
+      "small": 1867,
+      "building": 13766
+    },
+    "al_qurnah_4": {
+      "small": 1858,
+      "building": 258453
+    },
+    "dhaka_17": {
+      "small": 1264,
+      "building": 703698
+    },
+    "western_6": {
+      "small": 0,
+      "building": 0
+    },
+    "lambayeque_10": {
+      "small": 1633,
+      "building": 609997
+    },
+    "lohur_24": {
+      "small": 3366,
+      "building": 66841
+    },
+    "aachen_32": {
+      "small": 934,
+      "building": 569364
+    },
+    "baybay_10": {
+      "small": 5387,
+      "building": 441019
+    },
+    "dolnoslaskie_34": {
+      "small": 913,
+      "building": 27188
+    },
+    "chicago_28": {
+      "small": 2558,
+      "building": 373802
+    },
+    "ulaanbaatar_23": {
+      "small": 59060,
+      "building": 162097
+    },
+    "bielefeld_28": {
+      "small": 707,
+      "building": 118614
+    },
+    "wielkopolskie_3": {
+      "small": 0,
+      "building": 3974
+    },
+    "monrovia_55": {
+      "small": 13138,
+      "building": 471019
+    },
+    "chisinau_67": {
+      "small": 3606,
+      "building": 121810
+    },
+    "paris_66": {
+      "small": 1085,
+      "building": 54836
+    },
+    "abancay_9": {
+      "small": 3408,
+      "building": 560365
+    },
+    "slaskie_39": {
+      "small": 8575,
+      "building": 45014
+    },
+    "kitsap_43": {
+      "small": 0,
+      "building": 0
+    },
+    "sechura_8": {
+      "small": 4305,
+      "building": 285360
+    },
+    "accra_28": {
+      "small": 572,
+      "building": 153574
+    },
+    "chiclayo_17": {
+      "small": 2902,
+      "building": 74140
+    },
+    "kyoto_48": {
+      "small": 7024,
+      "building": 436714
+    },
+    "rio_36": {
+      "small": 245,
+      "building": 73076
+    },
+    "christchurch_45": {
+      "small": 257,
+      "building": 2070
+    },
+    "swietokrzyskie_37": {
+      "small": 0,
+      "building": 9054
+    },
+    "tonga_34": {
+      "small": 6080,
+      "building": 139892
+    },
+    "viru_6": {
+      "small": 2258,
+      "building": 290892
+    },
+    "lima_22": {
+      "small": 4870,
+      "building": 13920
+    },
+    "kagera_24": {
+      "small": 2446,
+      "building": 42384
+    },
+    "coxsbazar_47": {
+      "small": 820,
+      "building": 2489
+    },
+    "ngaoundere_45": {
+      "small": 23118,
+      "building": 205494
+    },
+    "daressalaam_38": {
+      "small": 6568,
+      "building": 327235
+    },
+    "santiago_15": {
+      "small": 3516,
+      "building": 210049
+    },
+    "duesseldorf_51": {
+      "small": 1025,
+      "building": 21277
+    },
+    "svaneti_45": {
+      "small": 254,
+      "building": 3822
+    },
+    "buenos_aires_59": {
+      "small": 5781,
+      "building": 274290
+    },
+    "pisco_24": {
+      "small": 0,
+      "building": 0
+    },
+    "pomorskie_7": {
+      "small": 246,
+      "building": 11509
+    },
+    "chincha_21": {
+      "small": 11351,
+      "building": 56648
+    },
+    "san_tome_24": {
+      "small": 38921,
+      "building": 234101
+    },
+    "khartoum_9": {
+      "small": 3306,
+      "building": 201704
+    },
+    "koeln_8": {
+      "small": 1932,
+      "building": 114387
+    },
+    "malopolskie_9": {
+      "small": 940,
+      "building": 12333
+    },
+    "mazowieckie_36": {
+      "small": 4762,
+      "building": 39567
+    },
+    "ica_35": {
+      "small": 3338,
+      "building": 548364
+    },
+    "vienna_70": {
+      "small": 1673,
+      "building": 321094
+    },
+    "rotterdam_28": {
+      "small": 346,
+      "building": 231576
+    },
+    "tyrolw_58": {
+      "small": 1106,
+      "building": 211445
+    },
+    "austin_17": {
+      "small": 1669,
+      "building": 314863
+    },
+    "muenster_19": {
+      "small": 175,
+      "building": 18314
+    },
+    "tokyo_35": {
+      "small": 4679,
+      "building": 291538
+    },
+    "dortmund_15": {
+      "small": 3963,
+      "building": 88291
+    },
+    "piura_33": {
+      "small": 0,
+      "building": 0
+    },
+    "zanzibar_46": {
+      "small": 1408,
+      "building": 31357
+    },
+    "melbourne_27": {
+      "small": 10810,
+      "building": 398345
+    },
+    "vegas_31": {
+      "small": 0,
+      "building": 27554
+    },
+    "mahe_67": {
+      "small": 501,
+      "building": 19463
+    },
+    "al_qurnah_34": {
+      "small": 3276,
+      "building": 200492
+    },
+    "dhaka_26": {
+      "small": 7516,
+      "building": 339277
+    },
+    "lambayeque_31": {
+      "small": 7381,
+      "building": 110701
+    },
+    "lohur_15": {
+      "small": 8901,
+      "building": 223921
+    },
+    "aachen_29": {
+      "small": 313,
+      "building": 3951
+    },
+    "baybay_4": {
+      "small": 4944,
+      "building": 49809
+    },
+    "dolnoslaskie_40": {
+      "small": 102,
+      "building": 102
+    },
+    "chicago_42": {
+      "small": 23834,
+      "building": 247867
+    },
+    "ulaanbaatar_29": {
+      "small": 0,
+      "building": 0
+    },
+    "bielefeld_35": {
+      "small": 1900,
+      "building": 118122
+    },
+    "wielkopolskie_34": {
+      "small": 5188,
+      "building": 120734
+    },
+    "monrovia_3": {
+      "small": 6876,
+      "building": 189097
+    },
+    "chisinau_30": {
+      "small": 2257,
+      "building": 274846
+    },
+    "paris_52": {
+      "small": 7404,
+      "building": 82775
+    },
+    "abancay_23": {
+      "small": 850,
+      "building": 586179
+    },
+    "slaskie_37": {
+      "small": 2234,
+      "building": 2234
+    },
+    "kitsap_7": {
+      "small": 4396,
+      "building": 51306
+    },
+    "sechura_21": {
+      "small": 3229,
+      "building": 105121
+    },
+    "accra_58": {
+      "small": 1904,
+      "building": 13656
+    },
+    "chiclayo_4": {
+      "small": 1890,
+      "building": 424361
+    },
+    "kyoto_11": {
+      "small": 7376,
+      "building": 371209
+    },
+    "rio_54": {
+      "small": 321,
+      "building": 100362
+    },
+    "christchurch_68": {
+      "small": 429,
+      "building": 12615
+    },
+    "swietokrzyskie_40": {
+      "small": 1087,
+      "building": 23809
+    },
+    "tonga_45": {
+      "small": 11355,
+      "building": 167418
+    },
+    "viru_23": {
+      "small": 11708,
+      "building": 321277
+    },
+    "lima_19": {
+      "small": 22189,
+      "building": 93059
+    },
+    "kagera_59": {
+      "small": 8024,
+      "building": 44681
+    },
+    "coxsbazar_56": {
+      "small": 49481,
+      "building": 266472
+    },
+    "ngaoundere_27": {
+      "small": 23864,
+      "building": 355309
+    },
+    "daressalaam_23": {
+      "small": 9161,
+      "building": 266969
+    },
+    "santiago_33": {
+      "small": 243,
+      "building": 244356
+    },
+    "duesseldorf_24": {
+      "small": 8220,
+      "building": 236147
+    },
+    "svaneti_59": {
+      "small": 246,
+      "building": 246
+    },
+    "buenos_aires_57": {
+      "small": 9808,
+      "building": 311101
+    },
+    "pisco_41": {
+      "small": 5423,
+      "building": 283633
+    },
+    "pomorskie_26": {
+      "small": 426,
+      "building": 1458
+    },
+    "chincha_18": {
+      "small": 6319,
+      "building": 216089
+    },
+    "san_tome_48": {
+      "small": 17806,
+      "building": 79963
+    },
+    "khartoum_21": {
+      "small": 951,
+      "building": 73385
+    },
+    "koeln_49": {
+      "small": 0,
+      "building": 45587
+    },
+    "malopolskie_11": {
+      "small": 522,
+      "building": 522
+    },
+    "mazowieckie_37": {
+      "small": 1156,
+      "building": 69756
+    },
+    "ica_20": {
+      "small": 19843,
+      "building": 106216
+    },
+    "vienna_31": {
+      "small": 1848,
+      "building": 125604
+    },
+    "rotterdam_26": {
+      "small": 158,
+      "building": 371728
+    },
+    "tyrolw_1": {
+      "small": 0,
+      "building": 0
+    },
+    "austin_23": {
+      "small": 121,
+      "building": 441212
+    },
+    "muenster_66": {
+      "small": 540,
+      "building": 57508
+    },
+    "tokyo_20": {
+      "small": 26770,
+      "building": 347436
+    },
+    "dortmund_24": {
+      "small": 5810,
+      "building": 229349
+    },
+    "piura_32": {
+      "small": 0,
+      "building": 201073
+    },
+    "zanzibar_52": {
+      "small": 1200,
+      "building": 27275
+    },
+    "melbourne_5": {
+      "small": 2091,
+      "building": 250066
+    },
+    "vegas_17": {
+      "small": 2832,
+      "building": 40201
+    },
+    "mahe_65": {
+      "small": 3508,
+      "building": 122444
+    },
+    "al_qurnah_36": {
+      "small": 4213,
+      "building": 199879
+    },
+    "dhaka_44": {
+      "small": 3660,
+      "building": 126469
+    },
+    "lambayeque_35": {
+      "small": 1273,
+      "building": 8941
+    },
+    "lohur_31": {
+      "small": 4860,
+      "building": 126979
+    },
+    "aachen_56": {
+      "small": 8709,
+      "building": 262578
+    },
+    "baybay_26": {
+      "small": 10721,
+      "building": 86609
+    },
+    "dolnoslaskie_35": {
+      "small": 2802,
+      "building": 45954
+    },
+    "chicago_32": {
+      "small": 0,
+      "building": 510235
+    },
+    "ulaanbaatar_20": {
+      "small": 43040,
+      "building": 288405
+    },
+    "bielefeld_59": {
+      "small": 4602,
+      "building": 207925
+    },
+    "wielkopolskie_37": {
+      "small": 2127,
+      "building": 45806
+    },
+    "monrovia_64": {
+      "small": 11108,
+      "building": 245882
+    },
+    "chisinau_50": {
+      "small": 4162,
+      "building": 204523
+    },
+    "paris_4": {
+      "small": 2658,
+      "building": 43354
+    },
+    "abancay_33": {
+      "small": 10168,
+      "building": 294820
+    },
+    "slaskie_20": {
+      "small": 1066,
+      "building": 6185
+    },
+    "kitsap_3": {
+      "small": 936,
+      "building": 75438
+    },
+    "sechura_6": {
+      "small": 1156,
+      "building": 2617
+    },
+    "accra_63": {
+      "small": 18095,
+      "building": 428619
+    },
+    "chiclayo_9": {
+      "small": 1587,
+      "building": 19984
+    },
+    "kyoto_58": {
+      "small": 2661,
+      "building": 436685
+    },
+    "rio_64": {
+      "small": 2168,
+      "building": 31120
+    },
+    "christchurch_51": {
+      "small": 32474,
+      "building": 266277
+    },
+    "swietokrzyskie_21": {
+      "small": 673,
+      "building": 54776
+    },
+    "tonga_5": {
+      "small": 1802,
+      "building": 116190
+    },
+    "viru_20": {
+      "small": 5315,
+      "building": 413998
+    },
+    "lima_23": {
+      "small": 3595,
+      "building": 15023
+    },
+    "kagera_57": {
+      "small": 2179,
+      "building": 11656
+    },
+    "coxsbazar_64": {
+      "small": 4675,
+      "building": 67787
+    },
+    "ngaoundere_38": {
+      "small": 29825,
+      "building": 193010
+    },
+    "daressalaam_62": {
+      "small": 38733,
+      "building": 458542
+    },
+    "santiago_69": {
+      "small": 3586,
+      "building": 131942
+    },
+    "duesseldorf_62": {
+      "small": 393,
+      "building": 152999
+    },
+    "svaneti_7": {
+      "small": 1309,
+      "building": 60123
+    },
+    "buenos_aires_7": {
+      "small": 843,
+      "building": 153859
+    },
+    "pisco_4": {
+      "small": 3294,
+      "building": 26938
+    },
+    "pomorskie_14": {
+      "small": 320,
+      "building": 37768
+    },
+    "chincha_22": {
+      "small": 5850,
+      "building": 58602
+    },
+    "san_tome_38": {
+      "small": 20218,
+      "building": 292324
+    },
+    "khartoum_44": {
+      "small": 1835,
+      "building": 92708
+    },
+    "koeln_39": {
+      "small": 651,
+      "building": 23662
+    },
+    "malopolskie_28": {
+      "small": 0,
+      "building": 10307
+    },
+    "mazowieckie_32": {
+      "small": 1491,
+      "building": 13137
+    },
+    "ica_43": {
+      "small": 2665,
+      "building": 482479
+    },
+    "vienna_2": {
+      "small": 3,
+      "building": 545753
+    },
+    "rotterdam_20": {
+      "small": 5,
+      "building": 207651
+    },
+    "tyrolw_10": {
+      "small": 0,
+      "building": 0
+    },
+    "austin_33": {
+      "small": 661,
+      "building": 91790
+    },
+    "muenster_31": {
+      "small": 180,
+      "building": 18845
+    },
+    "tokyo_40": {
+      "small": 12127,
+      "building": 229905
+    },
+    "dortmund_46": {
+      "small": 5061,
+      "building": 308854
+    },
+    "piura_18": {
+      "small": 157,
+      "building": 4546
+    },
+    "zanzibar_57": {
+      "small": 1255,
+      "building": 18497
+    },
+    "melbourne_32": {
+      "small": 7108,
+      "building": 407518
+    },
+    "vegas_3": {
+      "small": 2161,
+      "building": 77256
+    },
+    "mahe_50": {
+      "small": 8842,
+      "building": 376230
+    },
+    "al_qurnah_11": {
+      "small": 3763,
+      "building": 422594
+    },
+    "dhaka_46": {
+      "small": 1350,
+      "building": 549841
+    },
+    "lambayeque_50": {
+      "small": 2141,
+      "building": 126095
+    },
+    "lohur_13": {
+      "small": 259,
+      "building": 3093
+    },
+    "aachen_4": {
+      "small": 687,
+      "building": 331983
+    },
+    "baybay_39": {
+      "small": 503,
+      "building": 1961
+    },
+    "dolnoslaskie_23": {
+      "small": 13372,
+      "building": 87023
+    },
+    "chicago_30": {
+      "small": 51508,
+      "building": 290796
+    },
+    "ulaanbaatar_39": {
+      "small": 48394,
+      "building": 169913
+    },
+    "bielefeld_64": {
+      "small": 1469,
+      "building": 53803
+    },
+    "wielkopolskie_32": {
+      "small": 6365,
+      "building": 107726
+    },
+    "monrovia_63": {
+      "small": 10531,
+      "building": 319715
+    },
+    "chisinau_56": {
+      "small": 4465,
+      "building": 468874
+    },
+    "paris_33": {
+      "small": 0,
+      "building": 34312
+    },
+    "abancay_29": {
+      "small": 9894,
+      "building": 67153
+    },
+    "slaskie_12": {
+      "small": 0,
+      "building": 72048
+    },
+    "kitsap_24": {
+      "small": 7498,
+      "building": 274596
+    },
+    "sechura_33": {
+      "small": 233,
+      "building": 318989
+    },
+    "accra_22": {
+      "small": 3316,
+      "building": 127283
+    },
+    "chiclayo_37": {
+      "small": 384,
+      "building": 986
+    },
+    "kyoto_39": {
+      "small": 5057,
+      "building": 99435
+    },
+    "rio_16": {
+      "small": 6,
+      "building": 58201
+    },
+    "christchurch_1": {
+      "small": 2778,
+      "building": 23903
+    },
+    "swietokrzyskie_22": {
+      "small": 2485,
+      "building": 57652
+    },
+    "tonga_70": {
+      "small": 12112,
+      "building": 239549
+    },
+    "viru_35": {
+      "small": 582,
+      "building": 13141
+    },
+    "lima_27": {
+      "small": 7427,
+      "building": 180845
+    },
+    "kagera_15": {
+      "small": 10630,
+      "building": 67906
+    },
+    "coxsbazar_33": {
+      "small": 0,
+      "building": 1944
+    },
+    "ngaoundere_35": {
+      "small": 6679,
+      "building": 121345
+    },
+    "daressalaam_96": {
+      "small": 4302,
+      "building": 473455
+    },
+    "santiago_14": {
+      "small": 1436,
+      "building": 311950
+    },
+    "duesseldorf_60": {
+      "small": 289,
+      "building": 44382
+    },
+    "svaneti_19": {
+      "small": 400,
+      "building": 1021
+    },
+    "buenos_aires_50": {
+      "small": 2624,
+      "building": 428845
+    },
+    "pisco_25": {
+      "small": 779,
+      "building": 1969
+    },
+    "pomorskie_37": {
+      "small": 1164,
+      "building": 20667
+    },
+    "chincha_15": {
+      "small": 4344,
+      "building": 600350
+    },
+    "san_tome_26": {
+      "small": 2885,
+      "building": 32572
+    },
+    "khartoum_27": {
+      "small": 1623,
+      "building": 240805
+    },
+    "koeln_25": {
+      "small": 1018,
+      "building": 110519
+    },
+    "malopolskie_5": {
+      "small": 401,
+      "building": 43465
+    },
+    "mazowieckie_4": {
+      "small": 339,
+      "building": 6342
+    },
+    "ica_22": {
+      "small": 3685,
+      "building": 76794
+    },
+    "vienna_12": {
+      "small": 5558,
+      "building": 244505
+    },
+    "rotterdam_45": {
+      "small": 452,
+      "building": 10732
+    },
+    "tyrolw_49": {
+      "small": 4247,
+      "building": 401408
+    },
+    "austin_40": {
+      "small": 12362,
+      "building": 164784
+    },
+    "muenster_50": {
+      "small": 211,
+      "building": 92196
+    },
+    "tokyo_54": {
+      "small": 2735,
+      "building": 150352
+    },
+    "dortmund_22": {
+      "small": 6724,
+      "building": 241245
+    },
+    "piura_14": {
+      "small": 1736,
+      "building": 210797
+    },
+    "zanzibar_137": {
+      "small": 793,
+      "building": 111873
+    },
+    "melbourne_58": {
+      "small": 5803,
+      "building": 114010
+    }
+  }
+}

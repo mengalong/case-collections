@@ -78,6 +78,10 @@ class ForestConfig:
             raise ValueError(f"未知采样策略：{self.sampling}")
 
 
+SCALE_CONFIG = ForestConfig(groups=("multiscale", "color", "texture"),
+                            strategies=("context", "geometry"), region_size=14)
+
+
 def experiment_candidates(config, compare):
     if compare in ("v4", "v4-pair"):
         if not config.region_size or config.hard_mining:
@@ -248,7 +252,7 @@ def _validate(model, root, tiles, emit, predict=predict_oem):
 
 def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR, output_dir=EXPERIMENTS,
                    training_tiles=TRAIN_TILES, validation_tiles=VALIDATION_TILES, progress=None,
-                   controls=False, fasterseg=False, holdout=False, feedback_dir=LIBRARY):
+                   controls=False, fasterseg=False, holdout=False, feedback_dir=LIBRARY, benchmark=None, scratch=None):
     """Choose RF candidates on validation only. Run external checks after selection."""
     if objective not in OBJECTIVES:
         raise ValueError(f"未知优化目标：{objective}")
@@ -261,6 +265,13 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
             or set(validation_tiles) & set(MULTICITY_TRAIN)):
         raise ValueError("训练与验证需要各自独立，不能混用验证瓦片和留出测试瓦片。")
     candidates = experiment_candidates(config, compare)
+    if benchmark:
+        if (compare != "v4-pair" or objective != "building_f1" or not holdout
+                or config != replace(SCALE_CONFIG, feedback=benchmark == "auto")
+                or benchmark == "scale" and scratch is None):
+            raise ValueError("规模与自动反馈对照必须使用固定的模型和评估设置")
+    if benchmark == "auto":
+        candidates["V4.7 自动反馈"] = candidates.pop("V4.7 人工反馈")
     v4 = BASE in candidates
     baseline = BASE if v4 else PIXEL_BASE
     rows, moved = [], ()
@@ -276,7 +287,7 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
             total += min(4, len(training_tiles))
     total += (int(controls) + int(fasterseg)) * len(validation_tiles)
     if holdout:
-        total += (1 + int(controls) + int(fasterseg)) * len(TEST_TILES)
+        total += ((len(candidates) if benchmark else 1) + int(controls) + int(fasterseg)) * len(TEST_TILES)
     messages = []
 
     def emit(message):
@@ -286,13 +297,27 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
 
     source_ids = tuple(dict.fromkeys((*tiles, *(TRAIN_TILES if controls else ()))))
     manifest = _data_manifest(data_dir, source_ids)
+    cap = 600 if benchmark == "scale" and len(training_tiles) == 1000 else None
+    if benchmark:
+        from .scale_data import MANIFEST, training
+        if (benchmark not in ("scale", "auto") or tuple(training_tiles) != training(len(training_tiles))
+                or tuple(validation_tiles) != MULTICITY_VALIDATION or moved
+                or (benchmark == "auto" and len(training_tiles) != 50)
+                or any(sha != MANIFEST["sha256_image_then_label"][tile] for tile, sha in manifest.items())):
+            raise ValueError("规模实验与固定训练、验证清单不一致")
     if any(manifest[row["tile"]][0] != row["image_sha256"] for row in rows):
         raise ValueError("纠错对应的影像已变化，请检查样本库")
     test_manifest = _data_manifest(TEST_DIR, TEST_TILES) if holdout else {}
+    if benchmark and test_manifest != MANIFEST["test_sha256"]:
+        raise ValueError("留出测试图与固定清单不一致")
     emit(f"已记录 {len(training_tiles)} 张训练瓦片和 {len(validation_tiles)} 张验证瓦片的文件摘要")
     samples, experiments = {}, {}
     if v4:
-        prepared = prepare(config, data_dir, training_tiles, moved, rows, emit)
+        if benchmark == "scale":
+            from .scale_training import prepare_disk
+            prepared = prepare_disk(config, data_dir, training_tiles, emit, scratch, cap)
+        else:
+            prepared = prepare(config, data_dir, training_tiles, moved, rows, emit)
         if stack_needed(config.strategies) or "targeted" in config.strategies:
             total -= min(4, len(training_tiles)) - prepared[2]
     best_name, best_model, best_score = None, None, -1.0
@@ -343,7 +368,7 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
         winner = experiments[best_name]
         (staging / winner["model_file"]).rename(staging / "forest.joblib")
         winner["model_file"] = "forest.joblib"
-        if holdout and baseline in experiments and best_name != baseline:
+        if holdout and not benchmark and baseline in experiments and best_name != baseline:
             total += len(TEST_TILES)
         references = {}
         if controls:
@@ -356,7 +381,11 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
             benchmarks[label] = {"validation": summary, "validation_tiles": details}
         if holdout:
             checks = {best_name: (best_model, predict_oem), **references}
-            if baseline in experiments and best_name != baseline:
+            if benchmark:
+                for key, result in experiments.items():
+                    if key != best_name:
+                        checks[key] = (load_experiment(staging / result["model_file"]), predict_oem)
+            elif baseline in experiments and best_name != baseline:
                 checks[baseline] = (load_experiment(staging / experiments[baseline]["model_file"]), predict_oem)
             for label, (model, infer) in checks.items():
                 summary, details = _validate(model, TEST_DIR, TEST_TILES, lambda msg: emit(f"留出测试 · {label} · {msg}"), infer)
@@ -364,14 +393,18 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
         if (manifest != _data_manifest(data_dir, source_ids)
                 or (holdout and test_manifest != _data_manifest(TEST_DIR, TEST_TILES))):
             raise ValueError("训练期间瓦片文件发生变化，请重新运行。")
+        pipeline = ("forest_training", "segmentation", "obia", "forest_v4", "v4_training", "building_metrics", "feedback")
+        if benchmark:
+            pipeline += ("scale_training", "scale_data", "scale_experiment", "auto_feedback")
         report = {
+            "benchmark": benchmark, "max_sampled_regions_per_tile": cap,
             "feedback": rows, "excluded_validation": moved,
             "format": 4 if v4 else 3, "id": run_id, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "objective": objective, "winner": best_name, "training_tiles": training_tiles, "validation_tiles": validation_tiles,
             "data_sha256_image_then_label": manifest, "experiments": experiments, "log": messages,
             "controls": benchmarks, "holdout": external, "holdout_sha256": test_manifest,
-            "pipeline_sha256": hashlib.sha256(b"".join(Path(__file__).with_name(name).read_bytes()
-                                                        for name in ("forest_training.py", "segmentation.py", "obia.py", "forest_v4.py", "v4_training.py", "building_metrics.py", "feedback.py"))).hexdigest(),
+            "pipeline_sha256": hashlib.sha256(b"".join(
+                Path(__file__).with_name(f"{name}.py").read_bytes() for name in pipeline)).hexdigest(),
             "feature_importance": winner["feature_importance"],
             "versions": {"python": platform.python_version(), "numpy": np.__version__, "scikit-learn": sklearn.__version__,
                          "joblib": joblib.__version__, "scikit-image": version("scikit-image") if config.region_size else None},

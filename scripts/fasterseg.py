@@ -36,6 +36,13 @@ def prepare():
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     for name in ASSETS:
         _download(name)
+    prepare_tests()
+    print(f"FasterSeg 权重已校验，已准备 {len(TEST_TILES)} 张独立测试瓦片。")
+
+
+def prepare_tests():
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    _download("oem-lightweight.zip")
     with ZipFile(MODEL_DIR / "oem-lightweight.zip") as bundle:
         for tile in TEST_TILES:
             for path in tile_files(TEST_DIR, tile):
@@ -47,7 +54,6 @@ def prepare():
                     partial = Path(temporary) / path.name
                     partial.write_bytes(data)
                     partial.replace(path)
-    print(f"FasterSeg 权重已校验，已准备 {len(TEST_TILES)} 张独立测试瓦片。")
 
 
 if __name__ == "__main__":

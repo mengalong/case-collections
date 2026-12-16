@@ -61,9 +61,11 @@ def _strategy(report, name, config):
         if code in ("V4.6", "V4.7") and config["strategies"]:
             short = {"metric": "尺寸", "geometry": "几何", "context": "上下文", "targeted": "分类加权", "verify": "二次判别"}
             parts = config["strategies"]
-            title = ("人工反馈 · " if code == "V4.7" else "") + (
+            title = (title + " · " if code == "V4.7" else "") + (
                 "五项组合" if len(parts) == len(STRATEGIES) else "＋".join(short[k] for k in parts)
             )
+        if code in ("V4.0", "V4.1", "V4.2", "V4.3", "V4.4", "V4.5", "V4.6", "V4.7"):
+            title += f" · {len(report['training_tiles'])} 张训练版"
         return code, title
     region, mining = bool(config.get("region_size")), bool(config.get("hard_mining"))
     groups = tuple(key for key in FEATURE_GROUPS if key in config.get("groups", ()))

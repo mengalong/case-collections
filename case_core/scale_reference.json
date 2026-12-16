@@ -1,0 +1,1039 @@
+{
+  "scale": {
+    "1000": {
+      "training_tiles": 1000,
+      "regions": 74,
+      "training_regions": 599214,
+      "validation": {
+        "building_f1": 0.6532648576639837,
+        "road_fp": 0.12397066746802424,
+        "small_recall": 0.4025435443737904,
+        "developed_fp": 0.17375773357727237,
+        "building_iou": 0.48507300145954846,
+        "miou": 0.3253827876742092,
+        "recall": 0.6395594826632108,
+        "precision": 0.6675704917398735,
+        "boundary_f1": 0.289548132796416
+      },
+      "validation_per_tile": {
+        "paris_10": {
+          "building_f1": 0.6410988769109023,
+          "road_fp": 0.031602272127745634,
+          "small_recall": 0.6540734109221128,
+          "developed_fp": 0.08661072144288577,
+          "building_iou": 0.4717774281130446,
+          "miou": 0.28651843080742045,
+          "recall": 0.5854566686448303,
+          "precision": 0.7084284043132304,
+          "boundary_f1": 0.3407668255795851
+        },
+        "paris_14": {
+          "building_f1": 0.5914482856400198,
+          "road_fp": 0.012952968388589052,
+          "small_recall": 0.16044362292051756,
+          "developed_fp": 0.15954271421998326,
+          "building_iou": 0.41989816888531,
+          "miou": 0.33118649369292547,
+          "recall": 0.49543745051464766,
+          "precision": 0.7336156867342751,
+          "boundary_f1": 0.2787110337310934
+        },
+        "paris_23": {
+          "building_f1": 0.555561775737558,
+          "road_fp": 0.21625220117682428,
+          "small_recall": 0.41808293677770225,
+          "developed_fp": 0.2646387306565808,
+          "building_iou": 0.38462134718238894,
+          "miou": 0.1589239763526913,
+          "recall": 0.6460727189870121,
+          "precision": 0.48729468954850114,
+          "boundary_f1": 0.26964630058392325
+        },
+        "paris_32": {
+          "building_f1": 0.4048250206054666,
+          "road_fp": 0.0717202387184588,
+          "small_recall": 0.5479041916167665,
+          "developed_fp": 0.03003104684114019,
+          "building_iou": 0.2537809493220126,
+          "miou": 0.20718411023202005,
+          "recall": 0.30585007910060924,
+          "precision": 0.5985048083256488,
+          "boundary_f1": 0.12765664522039136
+        },
+        "paris_34": {
+          "building_f1": 0.5976467867972022,
+          "road_fp": 0.4555160142348754,
+          "small_recall": 0.0,
+          "developed_fp": 0.5204561472426662,
+          "building_iou": 0.42617421999715205,
+          "miou": 0.14561168457640475,
+          "recall": 0.7126261043925058,
+          "precision": 0.5146156491520208,
+          "boundary_f1": 0.0830106915781622
+        },
+        "paris_54": {
+          "building_f1": 0.5145474176974861,
+          "road_fp": 0.006030417931748542,
+          "small_recall": 0.35079580329740917,
+          "developed_fp": 0.02478837995816472,
+          "building_iou": 0.3463910082541417,
+          "miou": 0.20164470392474165,
+          "recall": 0.4155848716478011,
+          "precision": 0.6753728504032872,
+          "boundary_f1": 0.29180375480301446
+        },
+        "paris_62": {
+          "building_f1": 0.5052354440163767,
+          "road_fp": 0.004619933472957989,
+          "small_recall": 0.3915145843082202,
+          "developed_fp": 0.207297170484914,
+          "building_iou": 0.33800336112727036,
+          "miou": 0.26606788871773457,
+          "recall": 0.4438291055306237,
+          "precision": 0.5863620435910015,
+          "boundary_f1": 0.28364944164759276
+        },
+        "austin_46": {
+          "building_f1": 0.6931970785046657,
+          "road_fp": 0.2164883885748191,
+          "small_recall": null,
+          "developed_fp": 0.19652817996159355,
+          "building_iou": 0.5304526544151444,
+          "miou": 0.41397688719670567,
+          "recall": 0.6659646182290001,
+          "precision": 0.722751660450366,
+          "boundary_f1": 0.23085851078735553
+        },
+        "tokyo_27": {
+          "building_f1": 0.5149427517950709,
+          "road_fp": 0.03260634852083783,
+          "small_recall": 0.31412103746397696,
+          "developed_fp": 0.12359925788497217,
+          "building_iou": 0.34674942829140804,
+          "miou": 0.34493304338875536,
+          "recall": 0.4696148485719974,
+          "precision": 0.5699556987515103,
+          "boundary_f1": 0.2889991537283327
+        },
+        "vienna_44": {
+          "building_f1": 0.6569611235297927,
+          "road_fp": 0.11496727240938445,
+          "small_recall": 0.5880913539967374,
+          "developed_fp": 0.19626422803774687,
+          "building_iou": 0.48916016880794005,
+          "miou": 0.35207814918773667,
+          "recall": 0.7679245715858778,
+          "precision": 0.5740169146243596,
+          "boundary_f1": 0.24300389366714387
+        },
+        "melbourne_7": {
+          "building_f1": 0.7319036011385115,
+          "road_fp": 0.2681270241093919,
+          "small_recall": 0.8294573643410853,
+          "developed_fp": 0.2693948369231848,
+          "building_iou": 0.5771671631554375,
+          "miou": 0.44508349322626395,
+          "recall": 0.8367711231644239,
+          "precision": 0.650393653128972,
+          "boundary_f1": 0.27354662852393213
+        },
+        "accra_56": {
+          "building_f1": 0.567107720427544,
+          "road_fp": 0.0050131817995546874,
+          "small_recall": 0.3534532791642484,
+          "developed_fp": 0.0488353036957799,
+          "building_iou": 0.39577833484925795,
+          "miou": 0.36631457696838976,
+          "recall": 0.4528045685279188,
+          "precision": 0.758605293930052,
+          "boundary_f1": 0.44956210308087025
+        },
+        "rio_2": {
+          "building_f1": 0.5778129840034996,
+          "road_fp": 0.06594724220623502,
+          "small_recall": 0.4833199356913183,
+          "developed_fp": 0.27737042298703085,
+          "building_iou": 0.40628481170504616,
+          "miou": 0.28489812887139077,
+          "recall": 0.5669605568445476,
+          "precision": 0.589088980497095,
+          "boundary_f1": 0.4523052494889366
+        },
+        "aachen_39": {
+          "building_f1": 0.7206460022254013,
+          "road_fp": 0.10114241431892608,
+          "small_recall": 0.30842911877394635,
+          "developed_fp": 0.21630436839018483,
+          "building_iou": 0.5632889751225583,
+          "miou": 0.3350975318290972,
+          "recall": 0.6649777166553626,
+          "precision": 0.7864863214460186,
+          "boundary_f1": 0.44015362672949093
+        }
+      },
+      "holdout": {
+        "building_f1": 0.2990394645929579,
+        "road_fp": 0.00856276451852175,
+        "small_recall": 0.10780669144981413,
+        "developed_fp": 0.07355724992804998,
+        "building_iou": 0.17580623322421607,
+        "miou": 0.31777196172113664,
+        "recall": 0.20213184860944497,
+        "precision": 0.5744437215354586,
+        "boundary_f1": 0.2124594144748212
+      },
+      "holdout_per_tile": {
+        "houston_16": {
+          "building_f1": 0.20617708946379767,
+          "road_fp": 0.00875270634208164,
+          "small_recall": 0.0,
+          "developed_fp": 0.03292449494641616,
+          "building_iou": 0.1149372595548844,
+          "miou": 0.19081262508963004,
+          "recall": 0.11920165560444478,
+          "precision": 0.7626289735790541,
+          "boundary_f1": 0.12108000373703716
+        },
+        "palu_8": {
+          "building_f1": 0.417299794661191,
+          "road_fp": 0.007659467604218985,
+          "small_recall": 0.12029355456285896,
+          "developed_fp": 0.09379516389560233,
+          "building_iou": 0.2636631961337615,
+          "miou": 0.4189885761091547,
+          "recall": 0.359502560609947,
+          "precision": 0.49724128650248955,
+          "boundary_f1": 0.30383882521260525
+        }
+      },
+      "shanghai": {
+        "building_f1": 0.4780025568435205,
+        "precision": 0.3651911329166556,
+        "recall": 0.6916653322466773,
+        "building_iou": 0.3140626543052452,
+        "missed": 129010,
+        "false_positives": 503060,
+        "correct": 289399
+      },
+      "elapsed_seconds": 1424.5,
+      "peak_process_rss_bytes": 1974108160,
+      "same_config": {
+        "trees": 48,
+        "depth": 15,
+        "min_leaf": 3,
+        "pixels_per_class": 600,
+        "sampling": "per-class",
+        "class_weight": false,
+        "seed": 42,
+        "groups": [
+          "multiscale",
+          "color",
+          "texture"
+        ],
+        "hard_mining": false,
+        "region_size": 14,
+        "strategies": [
+          "context",
+          "geometry"
+        ],
+        "error_weights": [
+          2.5,
+          1.8,
+          2.5,
+          2.0,
+          1.5
+        ],
+        "feedback": false,
+        "feedback_weight": 4.0
+      },
+      "feedback": false,
+      "max_sampled_regions_per_tile": 600
+    },
+    "50": {
+      "training_tiles": 50,
+      "regions": 8,
+      "training_regions": 98530,
+      "validation": {
+        "building_f1": 0.6666356333791302,
+        "road_fp": 0.1786837701976781,
+        "small_recall": 0.5352289402607345,
+        "developed_fp": 0.220774970517845,
+        "building_iou": 0.49996508836408865,
+        "miou": 0.3338431422646746,
+        "recall": 0.7121883841538184,
+        "precision": 0.6265598271901063,
+        "boundary_f1": 0.2939143298402657
+      },
+      "validation_per_tile": {
+        "paris_10": {
+          "building_f1": 0.6684420246972028,
+          "road_fp": 0.056926296537291386,
+          "small_recall": 0.6743061772605192,
+          "developed_fp": 0.09773296593186373,
+          "building_iou": 0.5019999407424965,
+          "miou": 0.33031637321968005,
+          "recall": 0.6486972835346594,
+          "precision": 0.6894264613130964,
+          "boundary_f1": 0.35850144125164674
+        },
+        "paris_14": {
+          "building_f1": 0.6684416818433764,
+          "road_fp": 0.014869479017512942,
+          "small_recall": 0.34011090573012936,
+          "developed_fp": 0.29452224490036694,
+          "building_iou": 0.5019995540028247,
+          "miou": 0.354712403079957,
+          "recall": 0.6683887569279493,
+          "precision": 0.6684946151409566,
+          "boundary_f1": 0.29991980142507363
+        },
+        "paris_23": {
+          "building_f1": 0.4952,
+          "road_fp": 0.457028733410643,
+          "small_recall": 0.6023113528212101,
+          "developed_fp": 0.4287493369617859,
+          "building_iou": 0.32908027644869753,
+          "miou": 0.13544699153675088,
+          "recall": 0.8059633475472804,
+          "precision": 0.35739545894138197,
+          "boundary_f1": 0.19959464773797847
+        },
+        "paris_32": {
+          "building_f1": 0.4822462746459016,
+          "road_fp": 0.059505112902662895,
+          "small_recall": 0.6916167664670658,
+          "developed_fp": 0.027561885314219037,
+          "building_iou": 0.3177368413530933,
+          "miou": 0.24489871165512422,
+          "recall": 0.3741795415530647,
+          "precision": 0.6780834451628645,
+          "boundary_f1": 0.20087856505037066
+        },
+        "paris_34": {
+          "building_f1": 0.6406485088758074,
+          "road_fp": 0.2479240806642942,
+          "small_recall": 0.0,
+          "developed_fp": 0.3903247796097099,
+          "building_iou": 0.47128981213386306,
+          "miou": 0.34619066597883263,
+          "recall": 0.7017106334983395,
+          "precision": 0.5893627770877629,
+          "boundary_f1": 0.1211036162299341
+        },
+        "paris_54": {
+          "building_f1": 0.6121260451403993,
+          "road_fp": 0.0011892935596255823,
+          "small_recall": 0.5754764113910499,
+          "developed_fp": 0.04721130725470647,
+          "building_iou": 0.44105305312276916,
+          "miou": 0.2672515001268045,
+          "recall": 0.5930304697468073,
+          "precision": 0.6324922907901472,
+          "boundary_f1": 0.2840066115754864
+        },
+        "paris_62": {
+          "building_f1": 0.5716004121188032,
+          "road_fp": 0.022257812820828712,
+          "small_recall": 0.46576197161129307,
+          "developed_fp": 0.27233317693139397,
+          "building_iou": 0.40016842413591097,
+          "miou": 0.3297969011917323,
+          "recall": 0.5797659590269157,
+          "precision": 0.5636616812790098,
+          "boundary_f1": 0.2951176003666976
+        },
+        "austin_46": {
+          "building_f1": 0.7570645030620111,
+          "road_fp": 0.27293304545129904,
+          "small_recall": null,
+          "developed_fp": 0.2428445148901149,
+          "building_iou": 0.6090939593623832,
+          "miou": 0.4213312095682113,
+          "recall": 0.8140417038825851,
+          "precision": 0.7075415639017034,
+          "boundary_f1": 0.25383307663661336
+        },
+        "tokyo_27": {
+          "building_f1": 0.5002889438524306,
+          "road_fp": 0.031010820797044075,
+          "small_recall": 0.0,
+          "developed_fp": 0.16921459492888064,
+          "building_iou": 0.3335902217975,
+          "miou": 0.37354939183351693,
+          "recall": 0.4787956551556313,
+          "precision": 0.5238026089692394,
+          "boundary_f1": 0.2854809011305848
+        },
+        "vienna_44": {
+          "building_f1": 0.6816019244640482,
+          "road_fp": 0.15230076601138637,
+          "small_recall": 0.5163132137030995,
+          "developed_fp": 0.2093063527580504,
+          "building_iou": 0.516992505610997,
+          "miou": 0.41202805039949164,
+          "recall": 0.8476015691312427,
+          "precision": 0.5699745154542482,
+          "boundary_f1": 0.23293522277748888
+        },
+        "melbourne_7": {
+          "building_f1": 0.6908067825034212,
+          "road_fp": 0.3895635920195114,
+          "small_recall": 0.8352713178294574,
+          "developed_fp": 0.4482272735238963,
+          "building_iou": 0.527658387830921,
+          "miou": 0.3890982811591979,
+          "recall": 0.8784139544217056,
+          "precision": 0.5692329190919165,
+          "boundary_f1": 0.2803034986113459
+        },
+        "accra_56": {
+          "building_f1": 0.5991645865862892,
+          "road_fp": 0.014042372997117763,
+          "small_recall": 0.4196169471851422,
+          "developed_fp": 0.0760655634042172,
+          "building_iou": 0.4277194742858325,
+          "miou": 0.30266712986802685,
+          "recall": 0.5247081218274112,
+          "precision": 0.6982462362050477,
+          "boundary_f1": 0.46074035762914234
+        },
+        "rio_2": {
+          "building_f1": 0.5250397715115035,
+          "road_fp": 0.6510246348375844,
+          "small_recall": 0.6065112540192926,
+          "developed_fp": 0.4151734567618349,
+          "building_iou": 0.3559687653744749,
+          "miou": 0.19799563727134717,
+          "recall": 0.6547099767981438,
+          "precision": 0.4382425569584867,
+          "boundary_f1": 0.4249210465683264
+        },
+        "aachen_39": {
+          "building_f1": 0.7060700066254281,
+          "road_fp": 0.129577781666375,
+          "small_recall": 0.49712643678160917,
+          "developed_fp": 0.25675691015381125,
+          "building_iou": 0.5456786767760101,
+          "miou": 0.3476697139640077,
+          "recall": 0.6690260336115915,
+          "precision": 0.7474566849855268,
+          "boundary_f1": 0.41746423077303085
+        }
+      },
+      "holdout": {
+        "building_f1": 0.25704289754207915,
+        "road_fp": 0.016340154457000742,
+        "small_recall": 0.07206176722905347,
+        "developed_fp": 0.061244674684534595,
+        "building_iou": 0.14747517146554948,
+        "miou": 0.1660747252656922,
+        "recall": 0.16730310772489873,
+        "precision": 0.5544383187496839,
+        "boundary_f1": 0.16736867449116022
+      },
+      "holdout_per_tile": {
+        "houston_16": {
+          "building_f1": 0.22871814511874383,
+          "road_fp": 0.01914241960183767,
+          "small_recall": 0.19834710743801653,
+          "developed_fp": 0.04854244644664171,
+          "building_iou": 0.12912577661677493,
+          "miou": 0.1515177946625151,
+          "recall": 0.13639626370348273,
+          "precision": 0.7078102701787485,
+          "boundary_f1": 0.12465322390336557
+        },
+        "palu_8": {
+          "building_f1": 0.29953509095919,
+          "road_fp": 0.0030135610246107484,
+          "small_recall": 0.0574345883854499,
+          "developed_fp": 0.06757126027763272,
+          "building_iou": 0.17614893983795898,
+          "miou": 0.1843773865777162,
+          "recall": 0.22595282109341142,
+          "precision": 0.44418556127416886,
+          "boundary_f1": 0.21008412507895488
+        }
+      },
+      "shanghai": {
+        "building_f1": 0.4181690348547433,
+        "precision": 0.3037374127534896,
+        "recall": 0.6709439806505119,
+        "building_iou": 0.2643575982951779,
+        "missed": 137680,
+        "false_positives": 643520,
+        "correct": 280729
+      },
+      "elapsed_seconds": 123.8,
+      "peak_process_rss_bytes": 1470283776,
+      "same_config": {
+        "trees": 48,
+        "depth": 15,
+        "min_leaf": 3,
+        "pixels_per_class": 600,
+        "sampling": "per-class",
+        "class_weight": false,
+        "seed": 42,
+        "groups": [
+          "multiscale",
+          "color",
+          "texture"
+        ],
+        "hard_mining": false,
+        "region_size": 14,
+        "strategies": [
+          "context",
+          "geometry"
+        ],
+        "error_weights": [
+          2.5,
+          1.8,
+          2.5,
+          2.0,
+          1.5
+        ],
+        "feedback": false,
+        "feedback_weight": 4.0
+      },
+      "feedback": false
+    },
+    "200": {
+      "training_tiles": 200,
+      "regions": 74,
+      "training_regions": 399734,
+      "validation": {
+        "building_f1": 0.6623876571852544,
+        "road_fp": 0.13528332316818373,
+        "small_recall": 0.4292762808107016,
+        "developed_fp": 0.18828270141784215,
+        "building_iou": 0.495201513909021,
+        "miou": 0.3415173398703651,
+        "recall": 0.6650972212674234,
+        "precision": 0.6597000807129043,
+        "boundary_f1": 0.2974832614296901
+      },
+      "validation_per_tile": {
+        "paris_10": {
+          "building_f1": 0.6291651698725276,
+          "road_fp": 0.0325519230431036,
+          "small_recall": 0.6488809310653536,
+          "developed_fp": 0.07274549098196392,
+          "building_iou": 0.45896497232567557,
+          "miou": 0.30817047643697215,
+          "recall": 0.5532189827134024,
+          "precision": 0.729281279967698,
+          "boundary_f1": 0.3578956345392087
+        },
+        "paris_14": {
+          "building_f1": 0.6370342222321568,
+          "road_fp": 0.004846348716819033,
+          "small_recall": 0.19833641404805916,
+          "developed_fp": 0.18871886834747112,
+          "building_iou": 0.46738827388273885,
+          "miou": 0.36381873026528244,
+          "recall": 0.5641132224861442,
+          "precision": 0.7316065102428505,
+          "boundary_f1": 0.30223576286552817
+        },
+        "paris_23": {
+          "building_f1": 0.5645433452858046,
+          "road_fp": 0.263110423914444,
+          "small_recall": 0.3759347382732835,
+          "developed_fp": 0.25986485551532484,
+          "building_iou": 0.3932848431415767,
+          "miou": 0.16988667307862185,
+          "recall": 0.6969825201002572,
+          "precision": 0.4743990251467819,
+          "boundary_f1": 0.2700137311501822
+        },
+        "paris_32": {
+          "building_f1": 0.3858893713241043,
+          "road_fp": 0.040973022022126826,
+          "small_recall": 0.6916167664670658,
+          "developed_fp": 0.019904359059843307,
+          "building_iou": 0.23907244303363587,
+          "miou": 0.22584806598318333,
+          "recall": 0.26998552627150024,
+          "precision": 0.6761643835616439,
+          "boundary_f1": 0.18104695239005775
+        },
+        "paris_34": {
+          "building_f1": 0.5791665089518907,
+          "road_fp": 0.1785290628706999,
+          "small_recall": 0.0,
+          "developed_fp": 0.3291585308084251,
+          "building_iou": 0.40762447718251327,
+          "miou": 0.3006721692640387,
+          "recall": 0.5752616078701673,
+          "precision": 0.5831247856298988,
+          "boundary_f1": 0.09507520877396893
+        },
+        "paris_54": {
+          "building_f1": 0.5432392354633483,
+          "road_fp": 0.0,
+          "small_recall": 0.49189922203982583,
+          "developed_fp": 0.037651750630461556,
+          "building_iou": 0.37290902438337914,
+          "miou": 0.23951034786948364,
+          "recall": 0.46527525781643236,
+          "precision": 0.6525907926709135,
+          "boundary_f1": 0.2917413738254528
+        },
+        "paris_62": {
+          "building_f1": 0.513429405850529,
+          "road_fp": 0.007166030142499281,
+          "small_recall": 0.40134144439245045,
+          "developed_fp": 0.20514494379730308,
+          "building_iou": 0.34537842190016105,
+          "miou": 0.31728265101363445,
+          "recall": 0.45509617322851353,
+          "precision": 0.5889152789027856,
+          "boundary_f1": 0.2926079005146544
+        },
+        "austin_46": {
+          "building_f1": 0.6955656258718322,
+          "road_fp": 0.23533257517072392,
+          "small_recall": null,
+          "developed_fp": 0.19937818148565856,
+          "building_iou": 0.5332315980531567,
+          "miou": 0.4080987804479367,
+          "recall": 0.6781420343231849,
+          "precision": 0.7139081611726147,
+          "boundary_f1": 0.22384150146239987
+        },
+        "tokyo_27": {
+          "building_f1": 0.5310661408159307,
+          "road_fp": 0.019050361093116436,
+          "small_recall": 0.31412103746397696,
+          "developed_fp": 0.08450216450216451,
+          "building_iou": 0.3615316901408451,
+          "miou": 0.3594953854205375,
+          "recall": 0.45428400769860405,
+          "precision": 0.6390825345450019,
+          "boundary_f1": 0.32775848606829355
+        },
+        "vienna_44": {
+          "building_f1": 0.6553372936185857,
+          "road_fp": 0.10418738321331396,
+          "small_recall": 0.3923327895595432,
+          "developed_fp": 0.18995427570775367,
+          "building_iou": 0.48736184212481537,
+          "miou": 0.35357723200288704,
+          "recall": 0.7523938427657085,
+          "precision": 0.580459729429338,
+          "boundary_f1": 0.23861700658349064
+        },
+        "melbourne_7": {
+          "building_f1": 0.7377367936646,
+          "road_fp": 0.26212966294830276,
+          "small_recall": 0.8527131782945736,
+          "developed_fp": 0.3336055661683521,
+          "building_iou": 0.5844555952845968,
+          "miou": 0.4384841057762368,
+          "recall": 0.8738555259713615,
+          "precision": 0.6383087178432586,
+          "boundary_f1": 0.28263077284688487
+        },
+        "accra_56": {
+          "building_f1": 0.5869006517935935,
+          "road_fp": 0.004944882319996721,
+          "small_recall": 0.3383633197910621,
+          "developed_fp": 0.054157521848759424,
+          "building_iou": 0.4153286550860874,
+          "miou": 0.339870122643637,
+          "recall": 0.4810723350253807,
+          "precision": 0.7524214997419714,
+          "boundary_f1": 0.47184001388693686
+        },
+        "rio_2": {
+          "building_f1": 0.46558443461189086,
+          "road_fp": 0.13772618269021147,
+          "small_recall": 0.324959807073955,
+          "developed_fp": 0.12187800742404106,
+          "building_iou": 0.30342786212164613,
+          "miou": 0.2343999741142007,
+          "recall": 0.3686542923433875,
+          "precision": 0.6316689194561501,
+          "boundary_f1": 0.40677547303455935
+        },
+        "aachen_39": {
+          "building_f1": 0.7357619075152222,
+          "road_fp": 0.2766792490563208,
+          "small_recall": 0.3936781609195402,
+          "developed_fp": 0.3800669731539815,
+          "building_iou": 0.5819804923526153,
+          "miou": 0.3325128712816313,
+          "recall": 0.7764624985038828,
+          "precision": 0.6991156800388805,
+          "boundary_f1": 0.4226858420740446
+        }
+      },
+      "holdout": {
+        "building_f1": 0.26997220667742183,
+        "road_fp": 0.010580740870020507,
+        "small_recall": 0.1043751787246211,
+        "developed_fp": 0.05378011260686099,
+        "building_iou": 0.1560507916227929,
+        "miou": 0.27638773201127037,
+        "recall": 0.1759751894823918,
+        "precision": 0.5795251211323107,
+        "boundary_f1": 0.19048953285240744
+      },
+      "holdout_per_tile": {
+        "houston_16": {
+          "building_f1": 0.2146404612452503,
+          "road_fp": 0.012627396102867403,
+          "small_recall": 0.19834710743801653,
+          "developed_fp": 0.036454078833469475,
+          "building_iou": 0.12022254150273701,
+          "miou": 0.15081728985904572,
+          "recall": 0.12519576403907823,
+          "precision": 0.7516440464530573,
+          "boundary_f1": 0.11412699414292035
+        },
+        "palu_8": {
+          "building_f1": 0.34829922738430563,
+          "road_fp": 0.000847564038171773,
+          "small_recall": 0.09349074664964901,
+          "developed_fp": 0.06240967220879535,
+          "building_iou": 0.21087307892501986,
+          "miou": 0.37556973061077153,
+          "recall": 0.27233568313889206,
+          "precision": 0.48303343112184866,
+          "boundary_f1": 0.2668520715618945
+        }
+      },
+      "shanghai": {
+        "building_f1": 0.4666546007250646,
+        "precision": 0.3802377322885833,
+        "recall": 0.6039043137217411,
+        "building_iou": 0.3043375621342256,
+        "missed": 165730,
+        "false_positives": 411850,
+        "correct": 252679
+      },
+      "elapsed_seconds": 378.7,
+      "peak_process_rss_bytes": 1763344384,
+      "same_config": {
+        "trees": 48,
+        "depth": 15,
+        "min_leaf": 3,
+        "pixels_per_class": 600,
+        "sampling": "per-class",
+        "class_weight": false,
+        "seed": 42,
+        "groups": [
+          "multiscale",
+          "color",
+          "texture"
+        ],
+        "hard_mining": false,
+        "region_size": 14,
+        "strategies": [
+          "context",
+          "geometry"
+        ],
+        "error_weights": [
+          2.5,
+          1.8,
+          2.5,
+          2.0,
+          1.5
+        ],
+        "feedback": false,
+        "feedback_weight": 4.0
+      },
+      "feedback": false
+    }
+  },
+  "feedback": {
+    "samples": {
+      "道路→建筑": 122,
+      "开发建设空间→建筑": 131,
+      "小建筑漏检": 37
+    },
+    "tiles_with_feedback": 49,
+    "validation": {
+      "V4.6 综合策略": {
+        "building_f1": 0.6666356333791302,
+        "precision": 0.6265598271901063,
+        "recall": 0.7121883841538184,
+        "road_fp": 0.1786837701976781,
+        "developed_fp": 0.220774970517845,
+        "blue_water": 0.0,
+        "small_recall": 0.5352289402607345,
+        "miou": 0.3338431422646746
+      },
+      "V4.7 自动反馈": {
+        "building_f1": 0.6622120458653238,
+        "precision": 0.6264563923828775,
+        "recall": 0.7022963438601726,
+        "road_fp": 0.17613122111600896,
+        "developed_fp": 0.21811954183895826,
+        "blue_water": 0.0,
+        "small_recall": 0.5287212096722741,
+        "miou": 0.3321025937523618
+      }
+    },
+    "holdout": {
+      "V4.6 综合策略": {
+        "summary": {
+          "building_f1": 0.25704289754207915,
+          "precision": 0.5544383187496839,
+          "recall": 0.16730310772489873,
+          "road_fp": 0.016340154457000742,
+          "developed_fp": 0.061244674684534595,
+          "blue_water": 0.0,
+          "small_recall": 0.07206176722905347,
+          "miou": 0.1660747252656922
+        },
+        "tiles": {
+          "houston_16": {
+            "building_f1": 0.22871814511874383,
+            "precision": 0.7078102701787485,
+            "recall": 0.13639626370348273,
+            "road_fp": 0.01914241960183767,
+            "developed_fp": 0.04854244644664171,
+            "blue_water": null,
+            "small_recall": 0.19834710743801653,
+            "miou": 0.1515177946625151
+          },
+          "palu_8": {
+            "building_f1": 0.29953509095919,
+            "precision": 0.44418556127416886,
+            "recall": 0.22595282109341142,
+            "road_fp": 0.0030135610246107484,
+            "developed_fp": 0.06757126027763272,
+            "blue_water": 0.0,
+            "small_recall": 0.0574345883854499,
+            "miou": 0.1843773865777162
+          }
+        }
+      },
+      "V4.7 自动反馈": {
+        "summary": {
+          "building_f1": 0.2652063877887904,
+          "precision": 0.5588985712042707,
+          "recall": 0.17385066681318548,
+          "road_fp": 0.016574676032985732,
+          "developed_fp": 0.06090417877656577,
+          "blue_water": 0.0,
+          "small_recall": 0.07206176722905347,
+          "miou": 0.1743971385659926
+        },
+        "tiles": {
+          "houston_16": {
+            "building_f1": 0.2281934780655319,
+            "precision": 0.7050430920020279,
+            "recall": 0.1361259228876128,
+            "road_fp": 0.018429529492527855,
+            "developed_fp": 0.05042001438655954,
+            "blue_water": null,
+            "small_recall": 0.19834710743801653,
+            "miou": 0.15551725615143278
+          },
+          "palu_8": {
+            "building_f1": 0.31979946986285585,
+            "precision": 0.45880524462227806,
+            "recall": 0.24543822252098463,
+            "road_fp": 0.007753641386238071,
+            "developed_fp": 0.06612601561835825,
+            "blue_water": 0.0,
+            "small_recall": 0.0574345883854499,
+            "miou": 0.19685965177375583
+          }
+        }
+      }
+    },
+    "shanghai": {
+      "V4.6 综合策略": {
+        "summary": {
+          "building_f1": 0.4181690348547433,
+          "precision": 0.3037374127534896,
+          "recall": 0.6709439806505119,
+          "building_iou": 0.2643575982951779,
+          "missed": 137680,
+          "false_positives": 643520,
+          "correct": 280729
+        },
+        "tiles": {
+          "shanghai_3344": {
+            "building_f1": 0.43158545850618224,
+            "precision": 0.38236240171551106,
+            "recall": 0.4953544364360348,
+            "building_iou": 0.2751730789840317,
+            "missed": 65395,
+            "false_positives": 103689,
+            "correct": 64191
+          },
+          "shanghai_3347": {
+            "building_f1": 0.4764292782277046,
+            "precision": 0.3422096786436374,
+            "recall": 0.7838773413419743,
+            "building_iou": 0.31270571915000944,
+            "missed": 13673,
+            "false_positives": 95325,
+            "correct": 49592
+          },
+          "shanghai_1001": {
+            "building_f1": 0.0,
+            "precision": 0.0,
+            "recall": null,
+            "building_iou": 0.0,
+            "missed": 0,
+            "false_positives": 54195,
+            "correct": 0
+          },
+          "shanghai_73": {
+            "building_f1": 0.5277706240879045,
+            "precision": 0.4234329891581962,
+            "recall": 0.7003407915096399,
+            "building_iou": 0.35848396501457724,
+            "missed": 31567,
+            "false_positives": 100457,
+            "correct": 73776
+          },
+          "shanghai_512": {
+            "building_f1": 0.5055502992946201,
+            "precision": 0.38102500017650504,
+            "recall": 0.7509845121968189,
+            "building_iou": 0.33828525580753943,
+            "missed": 17895,
+            "false_positives": 87671,
+            "correct": 53968
+          },
+          "shanghai_1671": {
+            "building_f1": 0.0,
+            "precision": 0.0,
+            "recall": null,
+            "building_iou": 0.0,
+            "missed": 0,
+            "false_positives": 41857,
+            "correct": 0
+          },
+          "shanghai_2692": {
+            "building_f1": 0.26038910348043837,
+            "precision": 0.1553799803990369,
+            "recall": 0.8032274205654241,
+            "building_iou": 0.14968238242321813,
+            "missed": 6292,
+            "false_positives": 139614,
+            "correct": 25684
+          },
+          "shanghai_3081": {
+            "building_f1": 0.5342449511915583,
+            "precision": 0.3949167397020158,
+            "recall": 0.825476306790425,
+            "building_iou": 0.36448446937014667,
+            "missed": 2858,
+            "false_positives": 20712,
+            "correct": 13518
+          }
+        }
+      },
+      "V4.7 自动反馈": {
+        "summary": {
+          "building_f1": 0.4292987251285384,
+          "precision": 0.3156100840184989,
+          "recall": 0.671008510811192,
+          "building_iou": 0.27331659558477794,
+          "missed": 137653,
+          "false_positives": 608810,
+          "correct": 280756
+        },
+        "tiles": {
+          "shanghai_3344": {
+            "building_f1": 0.4368010821090412,
+            "precision": 0.38577680525164115,
+            "recall": 0.5033799947525196,
+            "building_iou": 0.27942770245668147,
+            "missed": 64355,
+            "false_positives": 103859,
+            "correct": 65231
+          },
+          "shanghai_3347": {
+            "building_f1": 0.46989862242687147,
+            "precision": 0.3362432023551539,
+            "recall": 0.7799099027898522,
+            "building_iou": 0.3071029340370707,
+            "missed": 13924,
+            "false_positives": 97401,
+            "correct": 49341
+          },
+          "shanghai_1001": {
+            "building_f1": 0.0,
+            "precision": 0.0,
+            "recall": null,
+            "building_iou": 0.0,
+            "missed": 0,
+            "false_positives": 29725,
+            "correct": 0
+          },
+          "shanghai_73": {
+            "building_f1": 0.5210188415415355,
+            "precision": 0.4160564082798649,
+            "recall": 0.6968094700169921,
+            "building_iou": 0.3522822711849765,
+            "missed": 31939,
+            "false_positives": 103024,
+            "correct": 73404
+          },
+          "shanghai_512": {
+            "building_f1": 0.5013083712520857,
+            "precision": 0.3763626212575895,
+            "recall": 0.7504418128939788,
+            "building_iou": 0.3344973453083908,
+            "missed": 17934,
+            "false_positives": 89361,
+            "correct": 53929
+          },
+          "shanghai_1671": {
+            "building_f1": 0.0,
+            "precision": 0.0,
+            "recall": null,
+            "building_iou": 0.0,
+            "missed": 0,
+            "false_positives": 24360,
+            "correct": 0
+          },
+          "shanghai_2692": {
+            "building_f1": 0.25837885722722576,
+            "precision": 0.15431066461527235,
+            "recall": 0.7935639229422067,
+            "building_iou": 0.14835537470328924,
+            "missed": 6601,
+            "false_positives": 139066,
+            "correct": 25375
+          },
+          "shanghai_3081": {
+            "building_f1": 0.5196467820923149,
+            "precision": 0.3797125950972105,
+            "recall": 0.8229115779189057,
+            "building_iou": 0.35102891377963014,
+            "missed": 2900,
+            "false_positives": 22014,
+            "correct": 13476
+          }
+        }
+      }
+    },
+    "denominators": {
+      "road_fp": [
+        200976,
+        1124758
+      ],
+      "developed_fp": [
+        515391,
+        2334463
+      ],
+      "blue_water": [
+        0,
+        11065
+      ],
+      "small_recall": [
+        25167,
+        47021
+      ]
+    }
+  }
+}

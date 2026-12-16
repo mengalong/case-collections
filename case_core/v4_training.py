@@ -75,7 +75,11 @@ def _forest(config):
                                   class_weight="balanced" if config.class_weight else None)
 
 
-def _stack(config, samples, emit):
+def _context(tile, pilot, strategies):
+    add_context(tile, aligned_proba(pilot, tile.base), strategies)
+
+
+def _stack(config, samples, emit, context_fn=_context):
     """初判模型仅用原始训练样本，反馈地区属于独立折或完全未参与初判训练。"""
     train = [s for s in samples if len(s.indices)]
     folds = min(4, len(train))
@@ -89,13 +93,13 @@ def _stack(config, samples, emit):
         pilot = _forest(config).fit(x[fit], y[fit])
         for index in np.unique(group[check]):
             tile = train[index].tile
-            add_context(tile, aligned_proba(pilot, tile.base), config.strategies)
+            context_fn(tile, pilot, config.strategies)
         emit(f"按影像交叉预测 {i}/{folds} · 留出 {len(np.unique(group[check]))} 张训练图")
     pilot = _forest(config).fit(x, y)
     for sample in samples:
         if not len(sample.indices):
             tile = sample.tile
-            add_context(tile, aligned_proba(pilot, tile.base), config.strategies)
+            context_fn(tile, pilot, config.strategies)
     return pilot, folds, round(perf_counter() - started, 3)
 
 

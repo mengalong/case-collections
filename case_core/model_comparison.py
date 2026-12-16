@@ -115,7 +115,7 @@ def _details(model):
             features.append(f"超像素区域（目标边长 {config['region_size']} 像素）")
         features.extend(STRATEGIES[k] for k in config.get("strategies", []))
         if config.get("feedback"):
-            features.append("人工纠错")
+            features.append("自动纠错" if "自动反馈" in model.title else "人工纠错")
         if config.get("hard_mining"):
             features.append("困难样本加权")
         st.write(f"训练影像 {model.training} 张 · {model.features} 项特征 · " + "、".join(features))
