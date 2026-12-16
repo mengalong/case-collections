@@ -183,6 +183,9 @@ def model_columns(groups, region_size=0):
 
 
 def predict_oem(model, raster: Raster) -> tuple[np.ndarray, np.ndarray]:
+    if hasattr(model, "geoai_strategies_"):
+        from .forest_v4 import predict_v4
+        return predict_v4(model, raster)
     size = getattr(model, "geoai_region_size_", 0)
     cube = forest_features(raster.image, getattr(model, "geoai_groups_", ()))
     if size:

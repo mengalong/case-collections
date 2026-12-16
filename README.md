@@ -48,7 +48,18 @@ conda run -n case python -m pip install -r requirements-fasterseg.txt
 conda run -n case python -m scripts.fasterseg
 ```
 
-打开[算法优化实验室](http://127.0.0.1:8501/?case=geoai&view=training)，默认「建筑专项对比」会用相同的影像划分和树参数训练四组模型。原来的多城市像素模型是本轮基线，另外三组分别开启困难样本挖掘、超像素区域识别（OBIA）和两者组合。首次使用新版本请重新运行 `conda run -n case python -m pip install -r requirements.txt` 安装 scikit-image。
+打开[算法优化实验室](http://127.0.0.1:8501/?case=geoai&view=training)，默认进入 V4。选择物理尺寸、空间上下文、几何增强、分类困难样本、建筑二次判别中的任意组合，系统会自动比较区域基线、单项和组合。取消「同时评估每个单项策略」可缩短训练时间。
+
+```bash
+conda run -n case python -m scripts.train_forest --v4 --multicity --controls --holdout
+conda run -n case python -m scripts.train_forest --v4 --multicity --strategies context geometry --pair-only --controls --holdout
+```
+
+2026-12-16 实测，14 张验证图上「上下文＋几何」将建筑 F1 从 63.70% 提高到 66.66%，道路误报率从 20.77% 降至 17.87%。五项全开时道路误报率降至 9.85%，但小建筑召回损失较大。不同范围的完整对比和训练原理见 [V4 实测与使用说明](docs/random-forest-training.md#v4-空间上下文与建筑精细化)。
+
+打开[错误分析与纠错](http://127.0.0.1:8501/?case=geoai&view=errors)，选择错分类型，放大后在原图圈选、选正确类别并保存。回到实验室启用「加入人工纠错对照」，或在 V4 训练命令后加 `--feedback`。样本保存在本机 `.local/feedback/`，可以撤回。反馈使用的验证图整张退出本轮评估，留出与上海测试影像只读。
+
+要复现 V3，选择「建筑专项对比」，用相同的影像划分和树参数训练四组模型。原来的多城市像素模型是本轮基线，另外三组分别开启困难样本挖掘、超像素区域识别（OBIA）和两者组合。首次使用新版本请重新运行 `conda run -n case python -m pip install -r requirements.txt` 安装 scikit-image。
 
 ```bash
 conda run -n case python -m scripts.train_forest --multicity --building-grid --controls --holdout
@@ -62,7 +73,7 @@ conda run -n case python -m scripts.train_forest --multicity --building-grid --c
 
 50 张训练影像覆盖巴黎、奥斯汀、东京、维也纳、墨尔本、阿克拉、里约热内卢与亚琛。14 张验证图用于选模型。新影像取自 [OpenEarthMap 官方压缩包](https://zenodo.org/records/7223446)，脚本按字节范围读取约 103 MB，校验每个文件的 SHA-256。各城市影像来源与使用条件见[官方署名表](https://open-earth-map.org/attribution.html)。
 
-每次训练都将各候选模型和报告保存到 `.local/models/experiments/<实验编号>/`。解译页的「随机森林版本」按原始模型、多城市特征优化、建筑物专项优化分组。★ 标出各轮训练的获选版本，新模型不会覆盖基线。
+每次训练都将各候选模型和报告保存到 `.local/models/experiments/<实验编号>/`。解译页的「随机森林版本」按原始模型、多城市特征优化、建筑物专项优化、空间上下文与建筑精细化分组。★ 标出各轮训练的获选版本，新模型不会覆盖基线。
 
 打开[模型对比](http://127.0.0.1:8501/?case=geoai&view=compare)，选择评估范围和指标，就能比较同一批影像上各版随机森林和 FasterSeg 的得分。条形图默认按得分排序，也能按版本分组。实际实验结果、采样方法、特征计算及对照限制见[随机森林训练实战](docs/random-forest-training.md)。
 

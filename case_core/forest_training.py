@@ -24,6 +24,10 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import GroupKFold
 from sklearn.utils.class_weight import compute_sample_weight
 
+from .building_metrics import SPECIAL, diagnostic_counts, diagnostic_scores
+from .feedback import LIBRARY, load_corrections, split_feedback
+from .forest_v4 import BASE, DEFAULT_WEIGHTS, STRATEGIES, columns as v4_columns, stack_needed
+from .v4_training import fit_variant, prepare, variants as v4_variants
 from .fasterseg import TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
 from .forest_checkpoint import load_or_train_forest
 from .oem_data import (DATA_DIR, MULTICITY_TRAIN, MULTICITY_VALIDATION, PARIS_TEST_TILES,
@@ -51,9 +55,17 @@ class ForestConfig:
     groups: tuple[str, ...] = ()
     hard_mining: bool = False
     region_size: int = 0
+    strategies: tuple[str, ...] = ()
+    error_weights: tuple[float, ...] = DEFAULT_WEIGHTS
+    feedback: bool = False
+    feedback_weight: float = 4.
 
     def __post_init__(self):
         feature_names(self.groups)
+        if tuple(k for k in STRATEGIES if k in self.strategies) != self.strategies:
+            raise ValueError("V4 策略名称或顺序无效")
+        if len(self.error_weights) != len(DEFAULT_WEIGHTS) or not all(1 <= w <= 20 for w in (*self.error_weights, self.feedback_weight)):
+            raise ValueError("各专项与纠错权重需在 1 至 20 之间")
         if type(self.region_size) is not int or (self.region_size != 0 and not 6 <= self.region_size <= 48):
             raise ValueError("超像素目标边长应为 6 至 48 像素，0 表示关闭")
         limits = {"trees": (1, 256), "depth": (1, 40), "min_leaf": (1, 100),
@@ -67,6 +79,12 @@ class ForestConfig:
 
 
 def experiment_candidates(config, compare):
+    if compare in ("v4", "v4-pair"):
+        if not config.region_size or config.hard_mining:
+            raise ValueError("V4 需要超像素，困难样本请使用分类挖掘")
+        return v4_variants(config, compare == "v4")
+    if config.strategies or config.feedback:
+        raise ValueError("请使用 V4 实验方式")
     if compare == "building":
         base = replace(config, hard_mining=False, region_size=0)
         variants = {PIXEL_BASE: base}
@@ -200,6 +218,7 @@ def _summarize(matrix):
 def _validate(model, root, tiles, emit, predict=predict_oem):
     """Predict RGB before using labels, then pool pixel counts across validation tiles."""
     pooled = np.zeros((len(OEM_NAMES), len(OEM_NAMES)), dtype=np.int64)
+    counts = np.zeros((len(SPECIAL), 2), dtype=np.int64)
     results = {}
     for tile in tiles:
         image, label = tile_files(root, tile)
@@ -210,7 +229,9 @@ def _validate(model, root, tiles, emit, predict=predict_oem):
         elapsed = perf_counter() - start
         matrix = confusion(prediction, reference, raster.valid, len(OEM_NAMES), ignore=0)
         pooled += matrix
-        results[tile] = _summarize(matrix)
+        tile_counts = diagnostic_counts(raster, reference, prediction)
+        counts += tile_counts
+        results[tile] = {**_summarize(matrix), **diagnostic_scores(tile_counts)}
         results[tile]["inference_seconds"] = round(elapsed, 4)
         results[tile]["boundary_f1"] = boundary_f1(
             prediction == OEM_BUILDING, reference == OEM_BUILDING, raster.valid & (reference != 0), tolerance=2,
@@ -218,7 +239,7 @@ def _validate(model, root, tiles, emit, predict=predict_oem):
         value, f1 = results[tile]["miou"], results[tile]["building_f1"]
         details = f"建筑 F1 {f1:.2%} · " if f1 is not None else ""
         emit(f"验证 {tile} · {details}" + (f"mIoU {value:.2%}" if value is not None else "无有效标注"))
-    summary = _summarize(pooled)
+    summary = {**_summarize(pooled), **diagnostic_scores(counts)}
     boundaries = [item["boundary_f1"] for item in results.values() if item["boundary_f1"] is not None]
     summary["boundary_f1"] = float(np.mean(boundaries)) if boundaries else None
     summary["inference_seconds"] = sum(row["inference_seconds"] for row in results.values()) / len(results)
@@ -227,7 +248,7 @@ def _validate(model, root, tiles, emit, predict=predict_oem):
 
 def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR, output_dir=EXPERIMENTS,
                    training_tiles=TRAIN_TILES, validation_tiles=VALIDATION_TILES, progress=None,
-                   controls=False, fasterseg=False, holdout=False):
+                   controls=False, fasterseg=False, holdout=False, feedback_dir=LIBRARY):
     """Choose RF candidates on validation only. Run external checks after selection."""
     if objective not in OBJECTIVES:
         raise ValueError(f"未知优化目标：{objective}")
@@ -240,10 +261,19 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
             or set(validation_tiles) & set(MULTICITY_TRAIN)):
         raise ValueError("训练与验证需要各自独立，不能混用验证瓦片和留出测试瓦片。")
     candidates = experiment_candidates(config, compare)
+    v4 = BASE in candidates
+    baseline = BASE if v4 else PIXEL_BASE
+    rows, moved = [], ()
+    if config.feedback:
+        rows, moved, validation_tiles = split_feedback(load_corrections(feedback_dir), training_tiles, validation_tiles)
     sample_keys = {(item.sampling, item.pixels_per_class, item.seed, item.region_size) for item in candidates.values()}
     total = 2 + len(training_tiles) * len(sample_keys) + sum(
         (item.trees - 1) // TREE_BATCH + 1 + len(validation_tiles) + int(item.hard_mining) for item in candidates.values()
     )
+    if v4:
+        total += len(moved) + sum(int("targeted" in c.strategies) + int("verify" in c.strategies) for c in candidates.values())
+        if stack_needed(config.strategies) or "targeted" in config.strategies:
+            total += min(4, len(training_tiles))
     total += (int(controls) + int(fasterseg)) * len(validation_tiles)
     if holdout:
         total += (1 + int(controls) + int(fasterseg)) * len(TEST_TILES)
@@ -256,9 +286,15 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
 
     source_ids = tuple(dict.fromkeys((*tiles, *(TRAIN_TILES if controls else ()))))
     manifest = _data_manifest(data_dir, source_ids)
+    if any(manifest[row["tile"]][0] != row["image_sha256"] for row in rows):
+        raise ValueError("纠错对应的影像已变化，请检查样本库")
     test_manifest = _data_manifest(TEST_DIR, TEST_TILES) if holdout else {}
     emit(f"已记录 {len(training_tiles)} 张训练瓦片和 {len(validation_tiles)} 张验证瓦片的文件摘要")
     samples, experiments = {}, {}
+    if v4:
+        prepared = prepare(config, data_dir, training_tiles, moved, rows, emit)
+        if stack_needed(config.strategies) or "targeted" in config.strategies:
+            total -= min(4, len(training_tiles)) - prepared[2]
     best_name, best_model, best_score = None, None, -1.0
     run_id = uuid4().hex[:12]
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -270,24 +306,29 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
             def candidate_progress(message):
                 emit(f"{name} · {message}")
 
-            key = (item.sampling, item.pixels_per_class, item.seed, item.region_size)
-            if key not in samples:
-                samples[key] = _sample_training(data_dir, training_tiles, item.sampling, item.pixels_per_class,
-                                                item.seed, candidate_progress, config.groups, item.region_size)
-            # All subsets share the same sampled positions, labels and base features.
-            features, targets, tile_ids = samples[key]
-            all_columns = model_columns(config.groups, item.region_size)
-            names = model_columns(item.groups, item.region_size)
-            inputs = features if names == all_columns else features[:, [all_columns.index(col) for col in names]]
-            hard_weights, mining = None, None
-            if item.hard_mining:
-                hard_weights, mining = _mine(item, inputs, targets, tile_ids, candidate_progress)
-            model, stages = _fit(item, inputs, targets, candidate_progress, hard_weights)
+            corrected = 0
+            if v4:
+                model, stages, targets, mining, corrected = fit_variant(item, prepared, candidate_progress, _fit)
+                names = model.geoai_feature_names_
+            else:
+                key = (item.sampling, item.pixels_per_class, item.seed, item.region_size)
+                if key not in samples:
+                    samples[key] = _sample_training(data_dir, training_tiles, item.sampling, item.pixels_per_class,
+                                                    item.seed, candidate_progress, config.groups, item.region_size)
+                # All subsets share the same sampled positions, labels and base features.
+                features, targets, tile_ids = samples[key]
+                all_columns = model_columns(config.groups, item.region_size)
+                names = model_columns(item.groups, item.region_size)
+                inputs = features if names == all_columns else features[:, [all_columns.index(col) for col in names]]
+                hard_weights, mining = None, None
+                if item.hard_mining:
+                    hard_weights, mining = _mine(item, inputs, targets, tile_ids, candidate_progress)
+                model, stages = _fit(item, inputs, targets, candidate_progress, hard_weights)
             aggregate, per_tile = _validate(model, data_dir, validation_tiles, candidate_progress)
             path = staging / f"candidate-{index}.joblib"
             joblib.dump(model, path, compress=3)
             experiments[name] = {
-                "config": asdict(item), "samples": len(targets), "model_file": path.name,
+                "config": asdict(item), "corrected_regions": corrected, "samples": len(targets), "model_file": path.name,
                 "sample_unit": "区域" if item.region_size else "像素", "mining": mining,
                 "model_bytes": path.stat().st_size, "feature_count": len(names),
                 "feature_importance": dict(zip(names, model.feature_importances_.tolist())),
@@ -302,7 +343,7 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
         winner = experiments[best_name]
         (staging / winner["model_file"]).rename(staging / "forest.joblib")
         winner["model_file"] = "forest.joblib"
-        if holdout and PIXEL_BASE in experiments and best_name != PIXEL_BASE:
+        if holdout and baseline in experiments and best_name != baseline:
             total += len(TEST_TILES)
         references = {}
         if controls:
@@ -315,8 +356,8 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
             benchmarks[label] = {"validation": summary, "validation_tiles": details}
         if holdout:
             checks = {best_name: (best_model, predict_oem), **references}
-            if PIXEL_BASE in experiments and best_name != PIXEL_BASE:
-                checks[PIXEL_BASE] = (load_experiment(staging / experiments[PIXEL_BASE]["model_file"]), predict_oem)
+            if baseline in experiments and best_name != baseline:
+                checks[baseline] = (load_experiment(staging / experiments[baseline]["model_file"]), predict_oem)
             for label, (model, infer) in checks.items():
                 summary, details = _validate(model, TEST_DIR, TEST_TILES, lambda msg: emit(f"留出测试 · {label} · {msg}"), infer)
                 external[label] = {"summary": summary, "tiles": details}
@@ -324,12 +365,13 @@ def run_experiment(config, *, compare=False, objective="miou", data_dir=DATA_DIR
                 or (holdout and test_manifest != _data_manifest(TEST_DIR, TEST_TILES))):
             raise ValueError("训练期间瓦片文件发生变化，请重新运行。")
         report = {
-            "format": 3, "id": run_id, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "feedback": rows, "excluded_validation": moved,
+            "format": 4 if v4 else 3, "id": run_id, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "objective": objective, "winner": best_name, "training_tiles": training_tiles, "validation_tiles": validation_tiles,
             "data_sha256_image_then_label": manifest, "experiments": experiments, "log": messages,
             "controls": benchmarks, "holdout": external, "holdout_sha256": test_manifest,
             "pipeline_sha256": hashlib.sha256(b"".join(Path(__file__).with_name(name).read_bytes()
-                                                        for name in ("forest_training.py", "segmentation.py", "obia.py"))).hexdigest(),
+                                                        for name in ("forest_training.py", "segmentation.py", "obia.py", "forest_v4.py", "v4_training.py", "building_metrics.py", "feedback.py"))).hexdigest(),
             "feature_importance": winner["feature_importance"],
             "versions": {"python": platform.python_version(), "numpy": np.__version__, "scikit-learn": sklearn.__version__,
                          "joblib": joblib.__version__, "scikit-image": version("scikit-image") if config.region_size else None},
@@ -354,6 +396,12 @@ def load_experiment(path):
     except (OSError, EOFError, ValueError, UnpicklingError, ZlibError) as error:
         raise ValueError(f"实验模型无法读取：{path.parent.name}") from error
     columns = model_columns(getattr(model, "geoai_groups_", ()), getattr(model, "geoai_region_size_", 0))
+    if hasattr(model, "geoai_strategies_"):
+        columns = v4_columns(model.geoai_groups_, model.geoai_region_size_, model.geoai_strategies_)
+        if stack_needed(model.geoai_strategies_) and not hasattr(model, "geoai_pilot_"):
+            raise ValueError("V4 初判模型缺失")
+        if "verify" in model.geoai_strategies_ and not hasattr(model, "geoai_verifier_"):
+            raise ValueError("V4 建筑判别模型缺失")
     if (not isinstance(model, RandomForestClassifier) or not hasattr(model, "estimators_")
             or model.n_features_in_ != len(columns) or getattr(model, "geoai_feature_names_", feature_names()) != columns):
         raise ValueError(f"实验模型格式无效：{path.parent.name}")

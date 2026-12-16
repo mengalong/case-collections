@@ -136,3 +136,4 @@
     .score-scale { display: none; }
     .score-fill { height: .55rem; }
 }
+.score-fill.V4 { background: #8056ad; }

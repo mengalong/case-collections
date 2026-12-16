@@ -6,6 +6,8 @@ from math import isfinite
 
 import streamlit as st
 
+from .building_metrics import LOWER_BETTER, SPECIAL
+from .forest_v4 import STRATEGIES
 from .geoai_metrics import percent
 from .model_catalog import STAGES
 from .segmentation import FEATURE_GROUPS
@@ -73,6 +75,7 @@ METRICS = {
     "recall": ("建筑召回率 Recall", "标注里的建筑像素，有多少被模型找到了。"),
     "boundary_f1": ("边界 F1", "建筑轮廓和标注有多贴合，允许相差 2 个像素，多张图取平均。"),
     "miou": ("mIoU", "分别算出每类地物的重合比例，再对有标注的类别取平均。"),
+    **SPECIAL,
     "accuracy": ("像素准确率", "所有能核对的像素里，模型认对了多少。"),
 }
 
@@ -110,6 +113,9 @@ def _details(model):
         features = ["基础特征"] + [FEATURE_GROUPS[group] for group in config.get("groups", ())]
         if config.get("region_size"):
             features.append(f"超像素区域（目标边长 {config['region_size']} 像素）")
+        features.extend(STRATEGIES[k] for k in config.get("strategies", []))
+        if config.get("feedback"):
+            features.append("人工纠错")
         if config.get("hard_mining"):
             features.append("困难样本加权")
         st.write(f"训练影像 {model.training} 张 · {model.features} 项特征 · " + "、".join(features))
@@ -146,15 +152,18 @@ def render_model_comparison(versions, scopes, selected, shanghai):
         st.info("这组影像没有可用的精度指标。")
         return
     metric = measure.selectbox("对比指标", metrics, format_func=lambda k: METRICS[k][0])
-    order = sort.selectbox("排列方式", ["按得分从高到低", "按版本分组"])
+    lower = metric in LOWER_BETTER
+    ranked = "按误报率从低到高" if lower else "按得分从高到低"
+    order = sort.selectbox("排列方式", [ranked, "按版本分组"])
     names = {key: v.label for key, v in versions.items()}
     names["FasterSeg"] = "FasterSeg"
     rows = {key: (name, scope.scores[key][metric]) for key, name in names.items()
             if _valid(scope.scores.get(key, {}).get(metric))}
-    if order == "按得分从高到低":
-        rows = dict(sorted(rows.items(), key=lambda item: -item[1][1]))
+    if order == ranked:
+        rows = dict(sorted(rows.items(), key=lambda item: item[1][1], reverse=not lower))
     hint = "浅色底纹标出当前版本。" if selected in rows else "当前版本在此范围没有这项得分。"
-    st.caption(f"{METRICS[metric][1]} 分数越高越好。★ 表示该轮训练的获选版本。{hint}")
+    direction = "比例越低越好。" if lower else "分数越高越好。"
+    st.caption(f"{METRICS[metric][1]} {direction}★ 表示该轮训练的获选版本。{hint}")
     st.html(_chart(rows, selected, metric))
     note = "图中列出有评估记录的模型。上方的模型勾选只影响当前影像的识别结果。"
     if scope.kind == "上海应用测试" or (scope.kind == "单图" and shanghai):

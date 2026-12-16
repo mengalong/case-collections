@@ -8,12 +8,13 @@ from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
 
+from .forest_v4 import BASE, STRATEGIES
 from .forest_training import OBJECTIVES, PIXEL_BASE
 from .oem_data import TRAIN_TILES
 from .segmentation import FEATURE_GROUPS, feature_names
 
 
-STAGES = ("原始模型", "多城市特征优化", "建筑物专项优化")
+STAGES = ("原始模型", "多城市特征优化", "建筑物专项优化", "空间上下文与建筑精细化")
 CONTROLS = {"原始随机森林 · 巴黎": "", "FasterSeg": "FasterSeg"}
 FEATURES = {
     (): "多城市基础模型", ("multiscale",): "多尺度增强", ("color",): "颜色增强",
@@ -34,6 +35,7 @@ class Version:
     training: int = len(TRAIN_TILES)
     features: int = len(feature_names())
     config: dict = field(default_factory=dict)
+    feedback_tiles: tuple = ()
 
     @property
     def label(self):
@@ -54,6 +56,15 @@ class Evaluation:
 
 
 def _strategy(report, name, config):
+    if BASE in report["experiments"]:
+        code, title = name.split(" ", 1)
+        if code in ("V4.6", "V4.7") and config["strategies"]:
+            short = {"metric": "尺寸", "geometry": "几何", "context": "上下文", "targeted": "分类加权", "verify": "二次判别"}
+            parts = config["strategies"]
+            title = ("人工反馈 · " if code == "V4.7" else "") + (
+                "五项组合" if len(parts) == len(STRATEGIES) else "＋".join(short[k] for k in parts)
+            )
+        return code, title
     region, mining = bool(config.get("region_size")), bool(config.get("hard_mining"))
     groups = tuple(key for key in FEATURE_GROUPS if key in config.get("groups", ()))
     paris = all(tile.startswith("paris_") for tile in report["training_tiles"])
@@ -88,8 +99,9 @@ def _versions(run, report):
         objective = OBJECTIVES[report["objective"]] if best and len(report["experiments"]) > 1 else ""
         yield name, key, Version(
             *_strategy(report, name, config), path=run / filename, created=created.strftime("%Y-%m-%d %H:%M:%S"),
-            winner=objective, training=len(report["training_tiles"]),
+            winner=objective, training=len(report["training_tiles"]) + (len(report.get("excluded_validation", [])) if config.get("feedback") else 0),
             features=result.get("feature_count", len(feature_names())), config=config,
+            feedback_tiles=tuple(report.get("excluded_validation", [])) if config.get("feedback") else (),
         )
 
 

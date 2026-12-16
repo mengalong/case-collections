@@ -17,6 +17,7 @@ from rasterio.errors import RasterioError
 from rasterio.windows import Window
 
 from .annotation_lab import render_annotation_lab, saved_outline
+from .error_analysis import render_errors
 from .fasterseg import ASSETS, MODEL_DIR, TEST_DIR, TEST_TILES, load_fasterseg, predict_fasterseg
 from .forest_checkpoint import load_or_train_forest
 from .forest_training import list_experiments, load_experiment
@@ -25,7 +26,7 @@ from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
 from .model_catalog import read_catalog
 from .model_comparison import render_model_comparison, select_version
-from .oem_data import DATA_DIR, EXTRA_VALIDATION, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES, tile_files
+from .oem_data import DATA_DIR, EXTRA_VALIDATION, MULTICITY_TRAIN, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import build_scene
 from .segmentation import (
     OEM_BUILDING, OEM_COLORS, OEM_NAMES, predict_oem, read_oem_image, read_oem_labels,
@@ -61,6 +62,8 @@ DATASETS = {
                                    "帕卢留出测试集 · 多类别地物识别", partial(tile_files, TEST_DIR), "scripts.fasterseg"),
     "上海 · SpaceNet 2": Dataset(SHANGHAI, tuple(SAMPLES), "上海应用测试 · WorldView-3 · 建筑与非建筑",
                                  sample_files, "scripts.shanghai"),
+    "训练图 · 人工纠错": Dataset(OEM, MULTICITY_TRAIN, "训练图用于纠错，图上分数不代表未见影像的效果",
+                                   partial(tile_files, DATA_DIR), "scripts.oem_multicity"),
     DEMO_SAMPLE: Dataset(SYNTHETIC, (DEMO_SAMPLE,), "固定随机种子 · 颜色规则演示"),
 }
 
@@ -179,7 +182,10 @@ def render_geoai_case() -> None:
             version = select_version(versions, st.query_params.get("forest", ""))
     experiment = versions[version].path
     selected = _select_models(model_box, dataset.scheme is SYNTHETIC, experiment)
-    st.caption(dataset.note)
+    if RF in selected and source in versions[version].feedback_tiles:
+        st.warning("这张影像参与了所选模型的反馈训练。当前分数只用于检查纠错，不计入验证成绩。")
+    else:
+        st.caption(dataset.note)
     scheme = dataset.scheme
     shanghai = scheme is SHANGHAI
     try:
@@ -205,8 +211,10 @@ def render_geoai_case() -> None:
         tabs = ["识别结果", "复核与导出", "参考与标注", "像素检查"]
         if scheme is not SYNTHETIC and runs:
             tabs.insert(1, "模型对比")
-        compare = st.query_params.get("view") == "compare" and "模型对比" in tabs
-        panels = dict(zip(tabs, st.tabs(tabs, default="模型对比" if compare else "识别结果")))
+        if scheme is not SYNTHETIC:
+            tabs.insert(tabs.index("复核与导出"), "错误分析与纠错")
+        active = {"compare": "模型对比", "errors": "错误分析与纠错"}.get(st.query_params.get("view"))
+        panels = dict(zip(tabs, st.tabs(tabs, default=active if active in tabs else "识别结果")))
         if "模型对比" in panels:
             with panels["模型对比"]:
                 render_model_comparison(versions, scopes, version, shanghai)
@@ -240,6 +248,9 @@ def render_geoai_case() -> None:
                     st.caption(f"{detail} · 当前瓦片 RGB 推理耗时 {elapsed:.2f} 秒")
                 with st.expander("查看分类叠加、错分和置信度", expanded=not comparing):
                     _render_predictions(image, labels, reference, valid, scheme, confidence)
+        if "错误分析与纠错" in panels:
+            with panels["错误分析与纠错"]:
+                render_errors(raster, reference, outputs, scheme, source, versions[version].label)
         with panels["复核与导出"]:
             if problem is not None:
                 st.info("准备识别模型后，这里会出现可复核的建筑候选。")
