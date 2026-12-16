@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from importlib.util import find_spec
-import json
 from pathlib import Path
 from time import perf_counter
 
@@ -24,6 +23,8 @@ from .forest_training import list_experiments, load_experiment
 from .geoai_metrics import OEM, SHANGHAI, SYNTHETIC, Scheme, render_pixel_stats
 from .geoai_review import draw_outlines, render_review
 from .image_ops import rgb_to_gray, sobel_magnitude
+from .model_catalog import read_catalog
+from .model_comparison import render_model_comparison, select_version
 from .oem_data import DATA_DIR, EXTRA_VALIDATION, PARIS_TEST_TILES, TRAIN_TILES, VALIDATION_TILES, tile_files
 from .sample_scene import build_scene
 from .segmentation import (
@@ -152,42 +153,15 @@ def _run_identification(image_path, signature, image, shanghai, selected, experi
     return outputs, fingerprints
 
 
-def _forest_versions():
-    versions = {"": (None, "巴黎基线")}
-    for run in list_experiments():
-        versions[run.name] = (run / "forest.joblib", f"实验 {run.name}")
-        try:
-            report = json.loads((run / "report.json").read_text())
-            for name, item in report["experiments"].items():
-                filename = item.get("model_file", "")
-                if filename == "forest.joblib":
-                    versions[run.name] = (run / filename, f"获选 · {name} · {run.name}")
-                elif filename.startswith("candidate-") and filename.endswith(".joblib") and filename[10:-7].isdigit():
-                    versions[f"{run.name}-{filename[10:-7]}"] = (run / filename, f"{name} · {run.name}")
-        except (OSError, ValueError, KeyError):
-            continue
-    return versions
-
-
 def render_geoai_case() -> None:
     available = {name: _dataset_samples(dataset) for name, dataset in DATASETS.items()}
     default = next(name for name, samples in available.items() if samples)
-    experiments = _forest_versions()
+    runs = list_experiments()
     dataset_box, tile_box, model_box, *version_boxes = st.columns(
-        [1.1, .8, 1.05, 1.15] if len(experiments) > 1 else [1, 1, 1]
+        [1.1, .8, 1.05, 1.15] if runs else [1, 1, 1]
     )
     name = dataset_box.selectbox("数据集", tuple(DATASETS), index=tuple(DATASETS).index(default), key="geoai-dataset")
     dataset, samples = DATASETS[name], available[name]
-    requested = st.query_params.get("forest", "")
-    experiment = None
-    if version_boxes and dataset.scheme is not SYNTHETIC:
-        versions = tuple(experiments)
-        version = version_boxes[0].selectbox(
-            "随机森林版本", versions, index=versions.index(requested) if requested in experiments else 0,
-            format_func=lambda value: experiments[value][1],
-        )
-        experiment = experiments[version][0]
-    selected = _select_models(model_box, dataset.scheme is SYNTHETIC, experiment)
     if not samples:
         st.info(f"请在项目目录运行 `conda run -n case python -m {dataset.setup_module}` 准备此数据集。")
         return
@@ -198,6 +172,13 @@ def render_geoai_case() -> None:
         source = tile_box.radio("影像瓦片", tuple(samples), horizontal=True, key=f"geoai-tile:{name}")
     elif dataset.files is not None:
         tile_box.caption(f"影像瓦片 · `{source}`")
+    versions, scopes = read_catalog(runs, source)
+    version = ""
+    if version_boxes and dataset.scheme is not SYNTHETIC:
+        with version_boxes[0]:
+            version = select_version(versions, st.query_params.get("forest", ""))
+    experiment = versions[version].path
+    selected = _select_models(model_box, dataset.scheme is SYNTHETIC, experiment)
     st.caption(dataset.note)
     scheme = dataset.scheme
     shanghai = scheme is SHANGHAI
@@ -221,13 +202,20 @@ def render_geoai_case() -> None:
         valid = raster.valid if raster is not None else np.ones(image.shape[:2], dtype=bool)
         size = raster.pixel_size() if raster is not None else None
         pixel_area = size[2] if size else resolution**2 if resolution else None
-        results, review, annotation, inspection = st.tabs(["识别结果", "复核与导出", "参考与标注", "像素检查"])
+        tabs = ["识别结果", "复核与导出", "参考与标注", "像素检查"]
+        if scheme is not SYNTHETIC and runs:
+            tabs.insert(1, "模型对比")
+        compare = st.query_params.get("view") == "compare" and "模型对比" in tabs
+        panels = dict(zip(tabs, st.tabs(tabs, default="模型对比" if compare else "识别结果")))
+        if "模型对比" in panels:
+            with panels["模型对比"]:
+                render_model_comparison(versions, scopes, version, shanghai)
         outputs, problem = {}, None
         try:
             outputs, fingerprints = _run_identification(image_path, signature, image, shanghai, selected, experiment)
         except (OSError, RasterioError, ValueError) as error:
             problem = str(error)
-        with results:
+        with panels["识别结果"]:
             if problem is not None:
                 st.warning(problem)
             elif not outputs:
@@ -236,7 +224,7 @@ def render_geoai_case() -> None:
                 if shanghai:
                     st.caption("OpenEarthMap 曾收录 SpaceNet 上海影像。上海用作应用测试，留出对照可选择休斯敦或帕卢。")
                 if RF in outputs and experiment:
-                    st.caption(f"随机森林使用 {experiments[version][1]}。")
+                    st.caption(f"随机森林使用 {versions[version].label}。")
                 comparing = len(outputs) > 1
                 if comparing:
                     _render_comparison(image, reference, outputs, scheme)
@@ -252,7 +240,7 @@ def render_geoai_case() -> None:
                     st.caption(f"{detail} · 当前瓦片 RGB 推理耗时 {elapsed:.2f} 秒")
                 with st.expander("查看分类叠加、错分和置信度", expanded=not comparing):
                     _render_predictions(image, labels, reference, valid, scheme, confidence)
-        with review:
+        with panels["复核与导出"]:
             if problem is not None:
                 st.info("准备识别模型后，这里会出现可复核的建筑候选。")
             elif not outputs:
@@ -261,18 +249,18 @@ def render_geoai_case() -> None:
                 st.caption(f"{source} · 建筑候选模型：{detail}")
                 export_source = f"{source}_fasterseg" if detail == FASTERSEG else source
                 if detail == RF and experiment:
-                    export_source = f"{source}_rf_{experiment.parent.name}"
+                    export_source = f"{source}_rf_{version}"
                 model_signature = fingerprints.get(detail, ())
                 render_review(image, labels, reference, valid, scheme.building, raster=raster,
                               pixel_area=pixel_area, source=export_source, review_key=(source, signature, model_signature),
                               model_name=detail, manual_outline=saved_outline(source), reference_outlines=reference_outlines)
-        with annotation:
+        with panels["参考与标注"]:
             if shanghai and reference is not None:
                 _render_shanghai_reference(raster, reference, reference_outlines, label_path)
             elif reference is not None and raster is not None:
                 _render_original_annotations(raster, reference, label_path)
             render_annotation_lab(image, source, scheme.building)
-        with inspection:
+        with panels["像素检查"]:
             render_v1(image, raster, resolution, source_path=image_path if shanghai else None)
     except (OSError, RasterioError, ValueError) as error:
         st.error(f"读取或处理实验数据失败：{error}")

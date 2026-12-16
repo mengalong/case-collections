@@ -62,7 +62,9 @@ conda run -n case python -m scripts.train_forest --multicity --building-grid --c
 
 50 张训练影像覆盖巴黎、奥斯汀、东京、维也纳、墨尔本、阿克拉、里约热内卢与亚琛。14 张验证图用于选模型。新影像取自 [OpenEarthMap 官方压缩包](https://zenodo.org/records/7223446)，脚本按字节范围读取约 103 MB，校验每个文件的 SHA-256。各城市影像来源与使用条件见[官方署名表](https://open-earth-map.org/attribution.html)。
 
-每次训练都将各候选模型和报告保存到 `.local/models/experiments/<实验编号>/`。解译页的「随机森林版本」可切换巴黎基线、获选模型和其他候选。新模型不会覆盖基线。实际实验结果、采样方法、特征计算及对照限制见[随机森林训练实战](docs/random-forest-training.md)。
+每次训练都将各候选模型和报告保存到 `.local/models/experiments/<实验编号>/`。解译页的「随机森林版本」按原始模型、多城市特征优化、建筑物专项优化分组。★ 标出各轮训练的获选版本，新模型不会覆盖基线。
+
+打开[模型对比](http://127.0.0.1:8501/?case=geoai&view=compare)，选择评估范围和指标，就能比较同一批影像上各版随机森林和 FasterSeg 的得分。条形图默认按得分排序，也能按版本分组。实际实验结果、采样方法、特征计算及对照限制见[随机森林训练实战](docs/random-forest-training.md)。
 
 ## FasterSeg 与随机森林对照
 

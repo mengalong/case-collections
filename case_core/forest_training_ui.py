@@ -303,9 +303,10 @@ def _render_report(run):
     with st.expander("训练日志和实验配置"):
         st.code("\n".join(report["log"]), language=None)
         st.json({name: result["config"] for name, result in results.items()})
-    actions = st.columns(2)
+    actions = st.columns(3)
     actions[0].link_button("用获选模型解译影像", f"?case=geoai&forest={run.name}")
-    actions[1].download_button("下载实验报告 JSON", data, file_name=f"forest_{run.name}.json", mime="application/json")
+    actions[1].link_button("对比各版本指标", f"?case=geoai&view=compare&forest={run.name}")
+    actions[2].download_button("下载实验报告 JSON", data, file_name=f"forest_{run.name}.json", mime="application/json")
 
 
 def render_forest_training():
