@@ -175,14 +175,30 @@ def train_oem(root: Path, training_ids: tuple[str, ...]) -> RandomForestClassifi
     return model.fit(np.concatenate(features), np.concatenate(targets))
 
 
+def model_columns(groups, region_size=0):
+    if region_size:
+        from .obia import REGION_COLUMNS
+        return tuple(f"区域均值 · {name}" for name in feature_names(groups)) + REGION_COLUMNS
+    return feature_names(groups)
+
+
 def predict_oem(model, raster: Raster) -> tuple[np.ndarray, np.ndarray]:
-    features = forest_features(raster.image, getattr(model, "geoai_groups_", ()))[raster.valid]
+    size = getattr(model, "geoai_region_size_", 0)
+    cube = forest_features(raster.image, getattr(model, "geoai_groups_", ()))
+    if size:
+        from .obia import describe_regions, superpixels
+        ids = superpixels(raster.image, raster.valid, size)
+        features = describe_regions(ids, cube, size)
+    else:
+        features = cube[raster.valid]
+    del cube
     labels = np.zeros(raster.valid.shape, dtype=np.uint8)
     confidence = np.zeros(raster.valid.shape, dtype=np.float32)
     if len(features):
         probabilities = model.predict_proba(features)
-        labels[raster.valid] = model.classes_[probabilities.argmax(axis=1)]
-        confidence[raster.valid] = probabilities.max(axis=1)
+        index = ids[raster.valid] if size else slice(None)
+        labels[raster.valid] = model.classes_[probabilities.argmax(axis=1)][index]
+        confidence[raster.valid] = probabilities.max(axis=1)[index]
     return labels, confidence
 
 

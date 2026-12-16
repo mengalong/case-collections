@@ -25,17 +25,26 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--compare", action="store_true", help="训练手动配置及三个单变量候选")
     modes.add_argument("--grid", action="store_true", help="自动比较所选特征的全部子集，默认尝试三组特征")
+    modes.add_argument("--building-grid", action="store_true", help="对比像素基线、困难样本、OBIA 和两者组合，默认按建筑 F1 选模")
+    parser.add_argument("--hard-mining", action="store_true", help="按训练瓦片交叉预测，加权建筑漏检与误报")
+    parser.add_argument("--obia", action="store_true", help="以 SLIC 超像素区域为单位训练与分类")
+    parser.add_argument("--region-size", type=int, default=14, help="超像素目标边长，单位为像素，默认 14")
     parser.add_argument("--features", nargs="+", choices=FEATURE_GROUPS, help="在基础特征之上叠加特征组")
     parser.add_argument("--multicity", action="store_true", help="使用 50 张训练、14 张验证影像")
     parser.add_argument("--controls", action="store_true", help="对照原始巴黎随机森林与 FasterSeg")
     parser.add_argument("--holdout", action="store_true", help="完成选模后在休斯敦和帕卢复测")
-    parser.add_argument("--objective", choices=OBJECTIVES, default="miou", help="按验证指标选模型")
+    parser.add_argument("--objective", choices=OBJECTIVES, help="按验证指标选模型")
     args = parser.parse_args()
     try:
-        selected = args.features or (FEATURE_GROUPS if args.grid else ())
+        selected = args.features or (FEATURE_GROUPS if args.grid or args.building_grid else ())
+        compare = "building" if args.building_grid else ("features" if args.grid else args.compare)
+        objective = args.objective or ("building_f1" if args.building_grid else "miou")
+        if (args.obia or args.building_grid) and not 6 <= args.region_size <= 48:
+            parser.error("--region-size 必须在 6 到 48 之间")
         config = ForestConfig(args.trees, args.depth, args.min_leaf, args.pixels_per_class,
-                              args.sampling, args.class_weight, args.seed, tuple(g for g in FEATURE_GROUPS if g in selected))
-        result = run_experiment(config, compare="features" if args.grid else args.compare, objective=args.objective,
+                              args.sampling, args.class_weight, args.seed, tuple(g for g in FEATURE_GROUPS if g in selected),
+                              args.hard_mining or args.building_grid, args.region_size if args.obia or args.building_grid else 0)
+        result = run_experiment(config, compare=compare, objective=objective,
                                 training_tiles=MULTICITY_TRAIN if args.multicity else TRAIN_TILES,
                                 validation_tiles=MULTICITY_VALIDATION if args.multicity else VALIDATION_TILES,
                                 controls=args.controls, fasterseg=args.controls, holdout=args.holdout,

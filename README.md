@@ -48,11 +48,17 @@ conda run -n case python -m pip install -r requirements-fasterseg.txt
 conda run -n case python -m scripts.fasterseg
 ```
 
-打开[算法优化实验室](http://127.0.0.1:8501/?case=geoai&view=training)，选择 8 城市、特征组合对比，勾选多尺度、颜色和纹理，点击「开始训练 · 8 组」。系统自动采样、训练、选模，并与巴黎原始随机森林、FasterSeg 比较。启用留出测试后，只有获选模型和对照模型会在休斯敦、帕卢复测。命令行执行同一实验的方法如下。
+打开[算法优化实验室](http://127.0.0.1:8501/?case=geoai&view=training)，默认「建筑专项对比」会用相同的影像划分和树参数训练四组模型。原来的多城市像素模型是本轮基线，另外三组分别开启困难样本挖掘、超像素区域识别（OBIA）和两者组合。首次使用新版本请重新运行 `conda run -n case python -m pip install -r requirements.txt` 安装 scikit-image。
 
 ```bash
-conda run -n case python -m scripts.train_forest --multicity --grid --controls --holdout
+conda run -n case python -m scripts.train_forest --multicity --building-grid --controls --holdout
 ```
+
+按验证集建筑 F1 选模型，巴黎原始随机森林和 FasterSeg 仅作参照。选模后使用休斯敦和帕卢复测获选模型和对照，含本轮像素基线。勾选「查看超像素分区和建筑错分图」可查看同一影像的分区、漏检和误报。准备上海数据后，可点击「在上海复测本次实验」检查各组模型的建筑表现。也可以在终端运行 `conda run -n case python -m scripts.compare_shanghai <实验编号>`。
+
+本机首轮建筑专项实验中，OBIA 的建筑 F1 在 14 张验证图上从 59.86% 提高到 63.70%，在上海 8 张应用图上从 32.09% 提高到 41.59%，在休斯敦和帕卢两张留出图上从 24.29% 降至 22.93%。默认解译版本仍保留巴黎基线。数据划分、结果解读和复现步骤见[建筑专项实验](docs/random-forest-training.md#建筑专项实验)。
+
+若想复现上一阶段的八组特征实验，切换到「特征组合对比」，勾选多尺度、颜色和纹理，关闭困难样本和 OBIA。命令行运行 `conda run -n case python -m scripts.train_forest --multicity --grid --controls --holdout`。
 
 50 张训练影像覆盖巴黎、奥斯汀、东京、维也纳、墨尔本、阿克拉、里约热内卢与亚琛。14 张验证图用于选模型。新影像取自 [OpenEarthMap 官方压缩包](https://zenodo.org/records/7223446)，脚本按字节范围读取约 103 MB，校验每个文件的 SHA-256。各城市影像来源与使用条件见[官方署名表](https://open-earth-map.org/attribution.html)。
 
