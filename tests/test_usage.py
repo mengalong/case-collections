@@ -58,3 +58,26 @@ def test_privacy_template_and_system(local):
     a.query_params.update(admin="settings")
     a.run()
     assert not a.exception and not a.error and a.toggle[0].value
+
+
+def test_budget_groups_and_app(local, monkeypatch):
+    from case_core import usage_ui as ui
+
+    monkeypatch.setattr(
+        llm.requests, "post", lambda *a, **kw: fake({"prompt_tokens": 50, "completion_tokens": 20})
+    )
+    args = llm.messages("地物识别", {}, "")
+    llm.ask(local, *args, tid="t1")
+    llm.ask(local, *args, tid="t1")
+    llm.ask(llm.Task("building-change", "分类", "单图解读"), *args)
+    assert ui.summary(ui.frame())["任务数"] == 2
+    table = ui.group(ui.frame(), ["case_id", "module", "kind"])
+    assert table["输入"].tolist() == [100, 50] and table["输出"].tolist() == [40, 20]
+    llm.save("config", dict(llm.config(), daily=0.0002))
+    with pytest.raises(ValueError, match="达到预算"):
+        llm.ask(local, *args)
+    for page in ("usage", "calls", "budget", "prompts"):
+        a = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15)
+        a.query_params.update(admin=page)
+        a.run()
+        assert not a.exception and not a.error
