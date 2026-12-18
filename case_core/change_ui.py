@@ -317,13 +317,18 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, d
         percent(after),
         None if before is None or after is None else f"{100*(after-before):+.2f} 个百分点",
     )
-    gallery(
-        [
-            ("2012 · 历史建筑", paint(scene.old.image, (scene.history, BLUE))),
-            ("已通过的增删 · 绿增红减", direction(scene.new.image, updated ^ scene.history, scene.history)),
-            ("2016 · 更新后建筑", paint(scene.new.image, (updated, BLUE))),
-        ]
-    )
+    layers = [
+        ("2012 · 历史建筑", paint(scene.old.image, (scene.history, BLUE))),
+        ("通过的增删 · 绿增红减", direction(scene.new.image, updated ^ scene.history, scene.history)),
+        ("2016 · 更新后建筑", paint(scene.new.image, (updated, BLUE))),
+        ("2016 · 官方建筑标注", paint(scene.new.image, (scene.reference, BLUE))),
+    ]
+    gallery(layers)
+    remaining = len(proposal.patches) - sum(v in (KEEP, REJECT) for v in decisions.values())
+    if before is not None and after is not None:
+        st.write(
+            f"对照 2016 年官方建筑轮廓，更新后重合度从 {before:.2%} 变为 {after:.2%}，变化 {(after-before)*100:+.2f} 个百分点。还有 {remaining} 处未定。"
+        )
     st.caption(
         f"更新前建筑 IoU 为 {percent(before)}。两次都和 2016 年参考建筑比较。待复核和驳回区域保留历史状态，地图仅覆盖本样区。"
     )
@@ -361,6 +366,35 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, d
     st.caption(
         "压缩包包含历史图、更新图、已通过的增删、完整复核记录、评估报告和带投影的建筑 GeoTIFF。GeoJSON 使用 WGS84。"
     )
+    from .deliverables import stats, attributes, package
+
+    with st.expander("建筑属性与更新统计", expanded=True):
+        st.dataframe(stats(files), hide_index=True)
+        st.caption("统计地图要素和增量块，邻接建筑可能相连。部分拆除沿用历史编号，多面按一个要素统计。")
+        features = attributes(files, "updated")
+        if features:
+            ids = [f["id"] for f in features]
+            chosen_id = st.selectbox("按建筑编号定位", ids)
+            obj = features[ids.index(chosen_id)]
+            values = proposal.apply(decisions)
+            value = int(chosen_id.split("-")[-1][1:]) + (
+                int(proposal.history.max()) if "-N" in chosen_id else 0
+            )
+            a, b = st.columns([1, 1.3])
+            a.image(
+                paint(scene.new.image, (values == value, GOLD)), caption="黄色为所选建筑要素", width="stretch"
+            )
+            b.write(f"{chosen_id} · {obj['status']} · {obj['area_m2']:,.2f} ㎡")
+            b.dataframe(features, hide_index=True)
+        if st.button("生成 GIS 与表格成果包"):
+            with st.spinner("正在生成四个图层及属性表"):
+                st.download_button(
+                    "下载 GeoPackage、Shapefile、Excel 和 CSV",
+                    package(files),
+                    f"WHU-{scene.number}-GIS.zip",
+                    "application/zip",
+                    on_click="ignore",
+                )
     explain(
         Task("building-change", "地图更新", "地图质量分析", "WHU-CD", f"WHU-{scene.number:03}"),
         "地图质量",
@@ -392,9 +426,33 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, d
             st.button("用此版本恢复当前复核决定", on_click=restore)
         else:
             st.caption("切换到与此版本相同的模型、面积和候选集后可以恢复决定。")
-        with st.expander("查看已保存的地图"):
+        with st.expander("比较保存版本与当前草稿"):
+            if len(history) > 1:
+                other = st.selectbox(
+                    "对照版本",
+                    [None] + [v for v in history if v != chosen],
+                    format_func=lambda v: v.name if v else "当前草稿",
+                )
+            else:
+                other = None
+            candidate = updated
+            if other:
+                with ZipFile(other / "map.zip") as old, MemoryFile(
+                    old.read("updated.tif")
+                ) as mem, mem.open() as src:
+                    candidate = src.read(1) > 0
             with ZipFile(BytesIO(blob)) as z, MemoryFile(z.read("updated.tif")) as mem, mem.open() as src:
-                st.image(paint(scene.new.image, (src.read(1) > 0, BLUE)), width=520)
+                source = src.read(1) > 0
+                gallery(
+                    [
+                        ("选定版本", paint(scene.new.image, (source, BLUE))),
+                        ("两者差异", direction(scene.new.image, source ^ candidate, source)),
+                        ("对照版本", paint(scene.new.image, (candidate, BLUE))),
+                    ]
+                )
+                st.write(
+                    f"从选定版本到对照版本，新增 {(candidate&~source).sum()*.04:,.2f} ㎡，移除 {(source&~candidate).sum()*.04:,.2f} ㎡。"
+                )
 
 
 def render_change_case():

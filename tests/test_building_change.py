@@ -192,3 +192,20 @@ def test_manual_geometry_split_merge_and_persistence(tmp_path):
     with pytest.raises(ValueError):
         d.update(base, c, None, "补绘", [(60, 5), (70, 5), (70, 15), (60, 15)])
     assert np.array_equal(base.apply({}), base.history)
+
+
+def test_desktop_gis_outputs(tmp_path):
+    import fiona
+    from case_core.deliverables import package, stats
+
+    scene = sample()
+    p = proposal(scene)
+    files = maps.export(scene, p, {q.code: maps.KEEP for q in p.patches}, "BIT", "test", 1, {})
+    with ZipFile(BytesIO(package(files))) as z:
+        z.extractall(tmp_path)
+    assert set(fiona.listlayers(tmp_path / "buildings.gpkg")) == {"history", "changes", "updated", "review"}
+    for f in ["updated.shp", "buildings.gpkg"]:
+        with fiona.open(tmp_path / f, **({"layer": "updated"} if f.endswith("gpkg") else {})) as src:
+            assert len(src) == stats(files)[-1]["要素数"]
+            assert src.crs.to_epsg() == 4326
+    assert (tmp_path / "attributes.xlsx").exists() and (tmp_path / "review.csv").exists()
