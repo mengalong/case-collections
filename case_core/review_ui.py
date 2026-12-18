@@ -6,6 +6,7 @@ from .map_updates import ADD, DROP
 from .review_drafts import update, persist, geometry
 from .llm_ui import explain, Task
 from . import llm
+from .review_inline import board_data, revised_geometry
 
 _editor = st.components.v2.component(
     "whu_outline",
@@ -15,6 +16,70 @@ button{color:inherit;background:transparent;border:1px solid #8baaaa;border-radi
 #apply{color:white;background:#116966}button{cursor:pointer}""",
     js=Path(__file__).with_name("change_editor.js").read_text(),
 )
+
+
+_inline_board = st.components.v2.component(
+    "whu_inline_review",
+    html="""
+<div id="review-root">
+  <div class="tools">
+    <select id="tool" aria-label="三图编辑工具">
+      <option value="browse">浏览／平移</option><option value="fill">填补选中孔洞</option>
+      <option value="paint">画笔补漏</option><option value="erase">橡皮擦</option>
+      <option value="vertices">移动／增删顶点</option>
+      <option value="straighten">局部边线拉直</option><option value="square">边线直角化</option>
+    </select>
+    <button id="one" disabled>预览填补此孔</button><button id="all">预览全部填孔</button><button id="undo" disabled>撤销</button><button id="redo" disabled>重做</button>
+    <label>笔刷 <input id="brush" type="range" min="1" max="36" value="6" aria-label="笔刷半径"></label>
+  </div>
+  <div class="tools">
+    <label><input id="outline" type="checkbox" checked>边界</label>
+    <label><input id="reference" type="checkbox">核对官方参考</label>
+    <label>叠加 <input id="opacity" type="range" aria-label="叠加透明度" min="0" max="100" value="55"></label>
+    <button id="minus" aria-label="缩小">−</button><span id="zoom">1×</span><button id="plus" aria-label="放大">＋</button>
+    <button id="extent">全区</button><button id="reset">定位候选</button><button id="full">全屏</button>
+  </div>
+  <div class="grid">
+    <figure><figcaption>2012 · 历史建筑</figcaption><canvas width="640" height="640" aria-label="历史建筑影像"></canvas></figure>
+    <figure><figcaption>2016 · 最新影像</figcaption><canvas width="640" height="640" aria-label="最新影像"></canvas></figure>
+    <figure><figcaption id="current-title">当前候选</figcaption><canvas width="640" height="640" aria-label="候选编辑画布"></canvas></figure>
+  </div>
+  <p id="position">正在加载影像…</p>
+  <div class="tools position-tools">
+    <label>行 <input id="row" type="number" min="0" max="1023" value="0" aria-label="定位行"></label>
+    <label>列 <input id="col" type="number" min="0" max="1023" value="0" aria-label="定位列"></label>
+    <button id="locate">定位像素</button>
+  </div>
+  <p id="summary"></p><p id="notice" role="status"></p>
+  <button id="apply" disabled>确认轮廓并通过</button>
+</div>
+""",
+    css=Path(__file__).with_name("review_board.css").read_text(),
+    js=Path(__file__).with_name("review_board.js").read_text(),
+)
+
+
+def inline_review(scene, base, proposal, draft, path, patch, box, note, model_mask):
+    token = f"{base.signature}-{patch.code}-{len(draft['events'])}"
+    payload = st.session_state.get("review-inline-payload")
+    if payload is None or payload[0] != token:
+        payload = token, board_data(scene, base, proposal, patch, box, model_mask)
+        st.session_state["review-inline-payload"] = payload
+    result = _inline_board(key="review-inline-" + token, data=payload[1], on_commit_change=lambda: None)
+    if not result.commit:
+        return
+    try:
+        submitted = result.commit
+        if not isinstance(submitted, dict) or not isinstance(submitted.get("ops"), list):
+            raise ValueError("修改记录格式不正确")
+        geometry = revised_geometry(proposal, patch, submitted.get("runs"))
+        revised = update(base, draft, patch.code, "三图修正", note=note,
+                         edit_geometry=geometry, operations=submitted["ops"])
+        save(path, draft, revised)
+        st.session_state.pop("review-inline-payload", None)
+        st.rerun()
+    except ValueError as exc:
+        st.error(str(exc))
 
 
 def save(path, draft, new):

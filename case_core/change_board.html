@@ -14,7 +14,8 @@ main:fullscreen section{max-width:calc((100vh - 164px)*2);margin:auto}
 section.review{grid-template-columns:repeat(3,minmax(0,1fr))}
 main:fullscreen section.review{max-width:calc((100vh - 156px)*3)}
 button:disabled{opacity:.45;cursor:default}
-section.focus{grid-template-columns:repeat(2,1fr);max-width:940px;margin:auto}
+section.focus{grid-template-columns:repeat(2,minmax(0,1fr));max-width:calc(var(--tile-limit, 330px)*2 + 10px);margin-inline:auto}
+section.focus canvas{aspect-ratio:1}
 @media(max-width:780px){section{grid-template-columns:repeat(2,1fr)}figcaption{font-size:12px}small{font-size:11px}}
 @media(prefers-color-scheme:dark){body,main,button,select{background:#101819;color:#e6f4f3}button:hover{background:#234}small,footer{color:#bacfce}}
 </style>
@@ -27,7 +28,41 @@ section.focus{grid-template-columns:repeat(2,1fr);max-width:940px;margin:auto}
 <script>
 const data=__DATA__, $=id=>document.getElementById(id),grid=document.querySelector('section');
 const mode=$('mode'),focusBox=$('focus'),colors=['','#38baff','#09dc93','#ff5748','#ffca32','#ad78ff'];
-const review=data.review;
+const review=data.review,main=document.querySelector('main');
+let layoutFrame=0;
+function fitBoard(){
+ cancelAnimationFrame(layoutFrame);
+ layoutFrame=requestAnimationFrame(()=>{
+   const fullscreen=!!document.fullscreenElement;
+   let viewport=window.innerHeight;
+   try{viewport=window.parent.innerHeight||viewport}catch{}
+   if(grid.classList.contains('focus')){
+     const toolbar=[...main.querySelectorAll('header,footer')].reduce((n,el)=>n+el.offsetHeight,0)+20;
+     const rows=Math.max(1,Math.ceil(grid.children.length/2));
+     const tile=Math.max(92,Math.floor((viewport-toolbar-rows*27-(rows-1)*10-48)/rows));
+     const limit=Math.min(fullscreen?800:480,tile)+'px';
+     if(grid.style.getPropertyValue('--tile-limit')!==limit)grid.style.setProperty('--tile-limit',limit);
+   }
+   if(window.parent!==window&&!fullscreen){
+     // Measure the board itself, not documentElement.scrollHeight, which
+     // cannot shrink below the iframe's current viewport in Streamlit.
+     const {width,height}=main.getBoundingClientRect();
+     if(width>0&&height>0)window.parent.postMessage(
+       {type:'streamlit:iframe:setSize',width:Math.ceil(width),height:Math.ceil(height)},window.origin==='null'?'*':window.origin);
+   }
+ });
+}
+if(!review){
+ new ResizeObserver(fitBoard).observe(main);
+ window.addEventListener('resize',fitBoard);
+ // The host can get shorter without changing this iframe's own width.
+ try{
+   if(window.parent!==window){
+     window.parent.addEventListener('resize',fitBoard);
+     window.addEventListener('pagehide',()=>window.parent.removeEventListener('resize',fitBoard),{once:true});
+   }
+ }catch{}
+}
 if(review){
  grid.classList.add('review');
  for(const control of [mode,focusBox,$('err')])control.hidden=true;
@@ -64,7 +99,7 @@ function resetView(full=false){
 function layout(){
  clearInterval(timer);grid.replaceChildren();items=[];
  const m=mode.selectedIndex,f=focusBox.selectedIndex,detail=f>0;
- grid.classList.toggle('focus',detail||m>=4);
+ grid.classList.toggle('focus',!review&&(detail||m>=4));
  $('slide').style.display=m===4?'flex':'none';
  const legend=review?[[1,'历史建筑'],[review.add?2:3,review.kind]]:m===1?[[1,'当年建筑'],[5,'官方变化'],[2,'命中'],[3,'误报'],[4,'漏检']]:
  m===2?[[1,'当年建筑'],[5,'官方变化'],[4,'1 票'],[2,'2 票'],[3,'3 票']]:
@@ -97,7 +132,7 @@ function layout(){
  add(data.models[j],photos[1],overlay(i=>m===1?(a[i]?(truth[i]?2:3):(truth[i]?4:0)):a[i]?(m===3?4:old[i]?3:2):0),v==null?'F1 —':'F1 '+(v*100).toFixed(2)+'%')
  })
  }
- draw()
+ draw();fitBoard()
 }
 function draw(){
  const size=N/z;x=Math.max(0,Math.min(N-size,x));y=Math.max(0,Math.min(N-size,y));
@@ -135,7 +170,7 @@ $('err').onchange=()=>{const v=data.errors[$('err').selectedIndex-1];if(!v)retur
 mode.onchange=focusBox.onchange=layout;$('opacity').oninput=$('cut').oninput=draw;
 $('plus').onclick=()=>zoom(2,point);$('minus').onclick=()=>zoom(.5,point);
 $('reset').onclick=()=>resetView();$('extent').onclick=()=>resetView(true);
-document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'退出全屏':'全屏';
+document.onfullscreenchange=()=>{ $('full').textContent=document.fullscreenElement?'退出全屏':'全屏';fitBoard() };
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('main').requestFullscreen();
 layout()
 })().catch(()=>{$('info').textContent='影像加载失败，请重新选择样区'});

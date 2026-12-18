@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 from zipfile import ZipFile, BadZipFile
 
+import altair as alt
 import cv2
 import numpy as np
 import pandas as pd
@@ -11,7 +12,7 @@ from rasterio.io import MemoryFile
 import streamlit as st
 
 from . import review_drafts as drafts
-from .review_ui import editor, save, aid
+from .review_ui import editor, save, aid, inline_review
 from .llm_ui import Task, explain
 from .change_models import RF, METHODS, counts, scores, forests, predictions
 from .geoai_metrics import percent
@@ -42,6 +43,18 @@ def gallery(items):
         col.image(img, caption=caption, width="stretch")
 
 
+CHANGE_SCORE_COLUMNS = {
+    "f1": ("变化 F1", "查准率与召回率的调和平均，同时考量误报和漏检；两者都高时 F1 才高。"),
+    "iou": ("变化 IoU", "预测与官方变化范围的重叠面积，除以两者覆盖的总面积（并集）。"),
+    "precision": ("查准率", "模型报出的变化中，确实属于官方变化的面积占比。越高通常意味着误报越少。"),
+    "recall": ("召回率", "官方标出的所有变化中，被模型找回的面积占比。越高通常意味着漏检越少。"),
+}
+CHANGE_AREA_COLUMNS = {
+    "误报面积 (m²)": "模型报有变化，但官方未标变化的面积；此数据每像素 0.04 m²。越小越好。",
+    "漏检面积 (m²)": "官方标有变化，但模型未报出的面积；此数据每像素 0.04 m²。越小越好。",
+}
+
+
 def metrics_table(metrics):
     rows = []
     for name, value in metrics.items():
@@ -57,18 +70,65 @@ def metrics_table(metrics):
             }
         )
     frame = pd.DataFrame(rows)
-    columns = ["变化 F1", "变化 IoU", "查准率", "召回率"]
-    for key in columns:
-        frame[key] = frame[key] * 100
+    for name, _ in CHANGE_SCORE_COLUMNS.values():
+        frame[name] = frame[name] * 100
     st.dataframe(
         frame,
         hide_index=True,
         width="stretch",
         column_config={
-            k: st.column_config.ProgressColumn(k, format="%.2f%%", min_value=0, max_value=100)
-            for k in columns
+            **{
+                name: st.column_config.ProgressColumn(
+                    name + " ⓘ", help=help_text, format="%.2f%%", min_value=0, max_value=100,
+                )
+                for name, help_text in CHANGE_SCORE_COLUMNS.values()
+            },
+            **{
+                name: st.column_config.NumberColumn(name + " ⓘ", help=help_text, format="%.1f")
+                for name, help_text in CHANGE_AREA_COLUMNS.items()
+            },
         },
     )
+
+
+def metrics_chart(metrics):
+    models = list(metrics)
+    names = [name for name, _ in CHANGE_SCORE_COLUMNS.values()]
+    data = pd.DataFrame([
+        {"模型": model, "指标": name, "得分": values[metric]}
+        for model, values in metrics.items()
+        for metric, (name, _) in CHANGE_SCORE_COLUMNS.items()
+    ])
+    base = alt.Chart(data).encode(
+        y=alt.Y("指标:N", sort=names, title=None,
+                axis=alt.Axis(domain=False, ticks=False, labelPadding=12, labelFontSize=13)),
+        yOffset=alt.YOffset("模型:N", sort=models),
+    )
+    def ruler(field):
+        return alt.X(
+            field + ":Q", title=None,
+            scale=alt.Scale(domain=[0, 1.12], nice=False),
+            axis=alt.Axis(values=[0, .25, .5, .75, 1], format=".0%", grid=True,
+                          domain=False, labelPadding=6, labelFontSize=12),
+        )
+    bars = base.mark_bar(size=15, cornerRadiusEnd=3).encode(
+        x=ruler("得分"),
+        color=alt.Color("模型:N", sort=models, title=None,
+                        scale=alt.Scale(scheme="tableau10"),
+                        legend=alt.Legend(orient="top", direction="horizontal", columns=3)),
+        tooltip=[
+            alt.Tooltip("模型:N"), alt.Tooltip("指标:N"),
+            alt.Tooltip("得分:Q", format=".2%"),
+        ],
+    )
+    labels = base.mark_text(align="left", dx=6, fontSize=12, fontWeight=500).encode(
+        x=ruler("标签位置"),
+        text=alt.Text("标签:N"),
+    ).transform_calculate(
+        标签位置="isValid(datum.得分) ? datum.得分 : 0",
+        标签="isValid(datum.得分) ? format(datum.得分, '.2%') : '—'",
+    )
+    return (bars + labels).properties(height=332).configure_view(stroke=None)
 
 
 def comparison(scene, masks, metrics, key, forest, extra, weights):
@@ -92,18 +152,8 @@ def comparison(scene, masks, metrics, key, forest, extra, weights):
             st.info(
                 f"按「{objective}」排序，{best} 排在首位。它找回了 {percent(v['recall'])} 的真实变化，误报 {v['fp']*.04:,.1f} ㎡，漏检 {v['fn']*.04:,.1f} ㎡。这些比例按面积统计，不代表建筑栋数。"
             )
-    st.bar_chart(
-        pd.DataFrame(
-            {
-                k: {"查准率": v["precision"], "召回率": v["recall"], "F1": v["f1"], "IoU": v["iou"]}
-                for k, v in values.items()
-            }
-        ).T
-        * 100,
-        stack=False,
-        height=210,
-        y_label="百分比",
-    )
+    st.altair_chart(metrics_chart(values), width="stretch")
+    st.caption("同一指标下并排比较各模型。四项共用 0%–100% 标尺；分母为零时显示 —。")
     with st.expander("对比融合策略与附加模型"):
         combined = {k: scores(counts(mask, scene.change)) for k, mask in extra.items()}
         metrics_table({**metrics, **combined})
@@ -207,7 +257,7 @@ def crop(p, side):
     return np.s_[y0 : y0 + span, x0 : x0 + span]
 
 
-def review(scene, proposal, decisions, base, draft, path, method):
+def review(scene, proposal, decisions, base, draft, path, method, model_mask):
     st.caption(
         "对照两年影像，检查预测是否准确。C 编号标识本批候选，按面积展示。仅通过的区域更新地图。复核决定自动保存。"
     )
@@ -260,15 +310,10 @@ def review(scene, proposal, decisions, base, draft, path, method):
             paint(scene.new.image[area], (mask, GREEN if q.kind == ADD else RED)),
         ]
 
-    from .change_board import review_board
-
-    st.iframe(
-        review_board(scene, p, proposal.regions, box),
-        alt=f"{selection} 复核三图联动",
-    )
     note = st.text_input(
         "复核意见", key="opinion-" + token + selection, placeholder="例如右侧停车场被误圈，已修正"
     )
+    inline_review(scene, base, proposal, draft, path, p, box, note, model_mask)
 
     def decide(status):
         revised = drafts.update(base, draft, selection, "撤回" if status == PENDING else status, note=note)
@@ -529,7 +574,7 @@ def render_change_case():
         if mode == "纠错反馈":
             feedback(scene, proposal, decisions, method)
         elif mode == "变化复核":
-            review(scene, proposal, decisions, base, draft, path, method)
+            review(scene, proposal, decisions, base, draft, path, method, masks[method])
         else:
             maps(scene, proposal, decisions, method, forest.label, threshold, metrics, draft, path, weights)
     except (ImportError, OSError, ValueError, RuntimeError, BadZipFile) as error:

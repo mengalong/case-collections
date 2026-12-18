@@ -78,6 +78,19 @@ def test_scores_and_negative_scene():
     assert models.scores([0, 0, 0])["iou"] is None
 
 
+def test_detection_chart_uses_one_percent_scale_and_keeps_undefined_recall():
+    spec = change_ui.metrics_chart({"模型甲": models.scores([0, 5, 0])}).to_dict()
+    assert spec["height"] >= 320
+    bars, labels = spec["layer"]
+    for layer in (bars, labels):
+        assert layer["encoding"]["x"]["axis"]["values"] == [0, .25, .5, .75, 1]
+    assert bars["encoding"]["tooltip"][-1]["format"] == ".2%"
+    assert len(spec["datasets"]) == 1
+    data = next(iter(spec["datasets"].values()))
+    assert next(row for row in data if row["指标"] == "召回率")["得分"] is None
+    assert "—" in labels["transform"][1]["calculate"]
+
+
 def test_non_destructive_reviews_and_area_filter():
     s = sample()
     p = proposal(s)

@@ -74,7 +74,7 @@ def materialize(base, draft):
     return Proposal(base.history, regions, sorted(parts.values(), key=lambda p: -p.area), base.signature)
 
 
-def update(base, draft, code, action, points=(), kind=ADD, other=None, note=""):
+def update(base, draft, code, action, points=(), kind=ADD, other=None, note="", edit_geometry=None, operations=()):
     """原子校验。拆分或合并生成新候选，原始候选的几何可从 base 追溯。"""
     current = materialize(base, draft)
     existing = {q.code: q for q in current.patches}
@@ -107,6 +107,10 @@ def update(base, draft, code, action, points=(), kind=ADD, other=None, note=""):
             tags.pop(other, None)
         elif action == "修正":
             write(code, Polygon(points), p.kind)
+        elif action == "三图修正":
+            if edit_geometry is None:
+                raise ValueError("缺少预览轮廓")
+            write(code, edit_geometry, p.kind)
         elif action == "规则化":
             write(code, geometry(current.regions == p.number).minimum_rotated_rectangle, p.kind)
         elif action == "撤回":
@@ -118,6 +122,8 @@ def update(base, draft, code, action, points=(), kind=ADD, other=None, note=""):
     event = dict(
         code=code, action=action, note=note, time=datetime.now(timezone.utc).isoformat(), other=other
     )
+    if action == "三图修正":
+        event["operations"] = [str(op)[:80] for op in list(operations)[:24]]
     revised = dict(decisions=tags, edits=edits, events=draft["events"] + [event])
     materialize(base, revised)
     return revised

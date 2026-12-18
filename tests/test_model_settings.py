@@ -132,3 +132,21 @@ def test_settings_page_gates_save_and_invalidates_changed_fields(isolated):
     assert not page.exception and not page.error and llm.config()["text"] == "changed"
     assert len(calls) == 2 and page.text_input[1].value == ""
     assert keys[llm.account_for(llm.config())] == "new-key"
+
+def test_existing_output_limit_saves_without_retesting_and_survives_reload(isolated):
+    keys, calls = isolated
+    page = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15)
+    page.query_params.update(admin="settings")
+    page.run()
+    prior = llm.config()
+    next(n for n in page.number_input if n.label == "最大输出 Token").set_value(4096)
+    next(b for b in page.button if b.label == "保存输出上限").click().run()
+    assert not page.exception and not page.error
+    assert llm.config() == dict(prior, limit=4096)
+    assert not calls and keys == {"qianfan": "previous-key"}
+    reloaded = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15)
+    reloaded.query_params.update(admin="settings")
+    reloaded.run()
+    assert next(n for n in reloaded.number_input if n.label == "最大输出 Token").value == 4096
+    next(n for n in reloaded.number_input if n.label == "最大输出 Token").set_value(4096).run()
+    assert not calls

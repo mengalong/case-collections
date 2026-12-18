@@ -293,13 +293,67 @@ def messages(role, context, question, dialog=(), images=()):
     ]
 
 
-def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False):
+class ReplyError(ValueError):
+    def __init__(self, status, hint):
+        self.status = status
+        super().__init__(f"AI 解读未完成（{status}）。{hint}")
+
+
+def recovery_limit(limit):
+    """Offer a one-request increase, never a setting change."""
+    return min(limit * 2, 8192) if limit < 8192 else None
+
+
+def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False, output_limit=None):
     cfg = config()
     if not cfg["enabled"]:
         raise ValueError("请先在系统管理中启用大模型。")
+    if output_limit is not None:
+        cap = recovery_limit(cfg["limit"])
+        if not refresh or cap is None or not cfg["limit"] < output_limit <= cap:
+            raise ValueError("输出上限设置已变化，请重新选择重试。")
+        cfg = dict(cfg, limit=output_limit)
     return _request(
         cfg, saved_token(cfg), task, prompt, msgs, tid=tid, cache=cache, refresh=refresh, vision=vision
     )
+
+
+def _answer(data):
+    """Return user-visible content, never the provider's reasoning field."""
+    if not isinstance(data, dict):
+        return None, "返回异常"
+    if data.get("error") or data.get("error_code"):
+        return None, "接口报错"
+    choices = data.get("choices")
+    if not isinstance(choices, list):
+        return None, "返回异常"
+    if any(not isinstance(choice, dict) for choice in choices):
+        return None, "返回异常"
+    saw_reasoning = False
+    status = "回答为空"
+    for choice in choices:
+        message = choice.get("message")
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content")
+        if isinstance(content, list):
+            content = "\n".join(
+                item["text"] for item in content
+                if isinstance(item, dict) and item.get("type") in ("text", "output_text")
+                and isinstance(item.get("text"), str)
+            )
+        elif content is not None and not isinstance(content, str):
+            return None, "返回异常"
+        if isinstance(content, str) and content.strip():
+            return content.strip(), "成功"
+        elif choice.get("finish_reason") == "length":
+            status = "输出达上限"
+        elif choice.get("finish_reason") == "content_filter" and status != "输出达上限":
+            status = "回答被过滤"
+        saw_reasoning |= bool(message.get("reasoning_content") or message.get("reasoning"))
+    if saw_reasoning and status == "回答为空":
+        status = "只有推理"
+    return None, status
 
 
 def _request(cfg, token, task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False):
@@ -372,13 +426,11 @@ def _request(cfg, token, task, prompt, msgs, *, tid=None, cache=None, refresh=Fa
                 if resp.status_code != 200:
                     status = f"HTTP {resp.status_code}"
                 data = resp.json()
-                usage = data.get("usage") or {}
-                rid = data.get("id")
+                if isinstance(data, dict):
+                    usage = data.get("usage") or {}
+                    rid = data.get("id")
                 if resp.status_code == 200:
-                    content = data["choices"][0]["message"]["content"]
-                    if isinstance(content, str) and content.strip():
-                        answer = content
-                        status = "成功"
+                    answer, status = _answer(data)
             except requests.Timeout:
                 status = "超时"
                 retry = True
@@ -398,6 +450,8 @@ def _request(cfg, token, task, prompt, msgs, *, tid=None, cache=None, refresh=Fa
         i, o, total = num("prompt_tokens"), num("completion_tokens"), num("total_tokens")
         cached = num("cached_tokens", "prompt_tokens_details")
         reasoning = num("reasoning_tokens", "completion_tokens_details")
+        if not answer and status in ("只有推理", "回答为空") and o is not None and reasoning == o and o >= cfg["limit"]:
+            status = "输出达上限"
         if local:
             i = o = total = 0
         if total is None and i is not None and o is not None:
@@ -434,6 +488,11 @@ def _request(cfg, token, task, prompt, msgs, *, tid=None, cache=None, refresh=Fa
         "HTTP 429": "请求受限，请检查额度或稍后重试。",
         "超时": "请检查网络或调大超时时间。",
         "连接失败": "请检查请求 URL、网络和证书。",
-        "返回异常": "接口没有返回有效回答，请确认支持 Chat Completions 格式。",
+        "返回异常": "接口返回格式不符合 Chat Completions。请检查连接配置。",
+        "接口报错": "服务返回了错误，请在连接设置中核对模型状态、额度和参数。",
+        "回答为空": "服务没有返回正文。可以重试；持续发生时请在连接设置中测试模型。",
+        "只有推理": "服务只返回了内部推理，没有正文。可以重试，或在高级设置提高最大输出 Token。",
+        "输出达上限": "模型达到输出上限但没有正文。请提高最大输出 Token 后重试。",
+        "回答被过滤": "模型未返回正文。可简化或改写问题后再发送。",
     }.get(status, "请核对请求 URL、模型 ID 和调用参数。")
-    raise ValueError(f"{provider} 调用未完成（{status}）。{hint}")
+    raise ReplyError(status, hint)

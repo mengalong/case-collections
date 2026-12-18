@@ -3,6 +3,7 @@
 import hashlib
 from inspect import signature
 import os
+import sqlite3
 from dataclasses import replace
 import streamlit as st
 from . import llm
@@ -84,7 +85,36 @@ def settings():
         )
         a, b, c, d = st.columns(4)
         cfg["timeout"] = a.number_input("超时（秒）", 5, 300, cfg["timeout"], on_change=_invalidate)
-        cfg["limit"] = b.number_input("最大输出 Token", 32, 65536, cfg["limit"], on_change=_invalidate)
+        connection_fields = ("provider", "url", "text", "vision")
+        saved_connection = bool(
+            current["text"] and not entered
+            and all(current[k] == cfg[k] for k in connection_fields)
+        )
+        if saved_connection:
+            with b.form(prefix + "output-limit-form", border=False, enter_to_submit=True):
+                value = st.number_input(
+                    "最大输出 Token", 32, 65536, cfg["limit"], key=prefix + "saved-output-limit",
+                    help="回车或点击下方按钮，仅保存这项参数，不重新发起模型测试。",
+                )
+                if st.form_submit_button("保存输出上限", width="stretch"):
+                    latest = llm.config()
+                    if any(latest[k] != current[k] for k in connection_fields):
+                        st.warning("已保存的模型配置发生了变化。刷新页面后再修改输出上限。")
+                    else:
+                        _invalidate()
+                        try:
+                            if latest["limit"] != value:
+                                llm.save("config", dict(latest, limit=value))
+                        except (OSError, sqlite3.Error):
+                            st.error("未能保存输出上限，请稍后重试。")
+                        else:
+                            cfg["limit"] = value
+                            st.success(f"已保存：{value:,} Token")
+        else:
+            cfg["limit"] = b.number_input(
+                "最大输出 Token", 32, 65536, cfg["limit"], on_change=_invalidate,
+                key=prefix + "draft-output-limit", help="更换模型或连接时，随连接配置一起测试并保存。",
+            )
         cfg["temperature"] = c.slider("Temperature", 0.01, 1.0, cfg["temperature"], on_change=_invalidate)
         cfg["retries"] = d.number_input(
             "失败重试次数", 0, 2, cfg["retries"], on_change=_invalidate, help="超时重试可能产生额外费用"
@@ -226,59 +256,259 @@ def admin():
         st.error(str(exc))
 
 
-def explain(task, role, context, images=None):
-    cfg = llm.config()
-    if not cfg["enabled"]:
-        st.caption("大模型解读未启用 · [配置大模型](?admin=settings)")
-        return
-    from .annotation_lab import _image_url
+_DRAWER_CSS = """
+<style>
+.st-key-geoai_ai_button {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; width: auto !important; z-index: 999;
+}
+.st-key-geoai_ai_button button { box-shadow: 0 4px 16px #10192933; border-radius: 999px; }
+:root { --geoai-dock-width: clamp(350px, 24vw, 460px); }
+@media (min-width: 860px) {
+    [data-testid="stMain"]:has(.st-key-geoai_ai_panel) {
+        width: calc(100% - var(--geoai-dock-width));
+        flex: 0 0 calc(100% - var(--geoai-dock-width));
+        min-width: 0;
+    }
+}
+.st-key-geoai_ai_panel {
+    --ai-surface: color-mix(in srgb, var(--text-color, CanvasText) 2%, var(--background-color, Canvas));
+    --ai-muted: color-mix(in srgb, var(--text-color, CanvasText) 65%, transparent);
+    --ai-line: color-mix(in srgb, var(--text-color, CanvasText) 13%, transparent);
+    --ai-soft: color-mix(in srgb, #7589b7 10%, var(--ai-surface));
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--geoai-dock-width) !important;
+    height: 100dvh;
+    box-sizing: border-box;
+    padding: .65rem .85rem max(.7rem, env(safe-area-inset-bottom));
+    min-height: 0;
+    overflow: hidden;
+    background: var(--ai-surface);
+    border-inline-start: 1px solid var(--ai-line);
+    z-index: 999;
+    gap: .55rem;
+}
+.st-key-geoai_ai_header [data-testid="stHorizontalBlock"] {
+    display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 32px);
+    gap: .25rem; align-items: center;
+}
+.st-key-geoai_ai_header [data-testid="stColumn"] { width: auto !important; min-width: 0; }
+.st-key-geoai_ai_header { flex: 0 0 auto; border-bottom: 1px solid var(--ai-line); padding-bottom: .35rem; }
+.st-key-geoai_ai_header [data-testid="stMarkdownContainer"] p {
+    margin: 0; font-size: 1.03rem; font-weight: 650; letter-spacing: .01em;
+}
+.st-key-geoai_ai_header button {
+    min-height: 34px; padding: 2px 6px; border: 0; background: transparent; border-radius: 10px;
+}
+.st-key-geoai_ai_header button:hover { background: var(--ai-soft); }
+.st-key-geoai_ai_header [data-testid="stMarkdownContainer"] strong::before {
+    content: "✦"; color: #647ab0; padding-right: .42rem;
+}
+.st-key-geoai_ai_header [data-testid="stPopoverButton"] [data-testid="stIconMaterial"] { display: none; }
+.st-key-geoai_ai_header button:focus-visible { outline: 2px solid #718cc6; }
+.st-key-geoai_ai_header button p { white-space: nowrap; font-size: .82rem; }
+.st-key-geoai_ai_header [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+    position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden;
+}
+.st-key-geoai_ai_header [data-testid="stButton"] button { width: 32px; }
+.st-key-geoai_ai_panel > :has(> .st-key-geoai_ai_thread) {
+    flex: 1 1 0; min-height: 0; overflow: hidden;
+}
+.st-key-geoai_ai_panel > :has(> .st-key-geoai_ai_follow) { display: none !important; }
+.st-key-geoai_ai_thread {
+    min-height: 0;
+    height: 100% !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    gap: .55rem;
+}
+.st-key-geoai_ai_thread [data-testid="stChatMessage"] {
+    padding: .5rem .65rem; border-radius: 15px; gap: .45rem; max-width: 100%; overflow-wrap: anywhere;
+}
+.st-key-geoai_ai_thread [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+    width: fit-content; max-width: 92%; margin-left: auto; background: var(--ai-soft);
+}
+.st-key-geoai_ai_thread [data-testid="stChatMessageAvatarUser"] { display: none; }
+.st-key-geoai_ai_thread [data-testid="stChatMessageContent"] { min-width: 0; overflow-x: auto; }
+.ai-intro { padding: .85rem .1rem .3rem; }
+.ai-intro strong { font-size: 1.16rem; font-weight: 650; }
+.ai-intro p { margin: .25rem 0 0; font-size: .85rem; color: var(--ai-muted); }
+.st-key-geoai_ai_thread button {
+    width: auto; min-height: 32px; border-radius: 20px; padding: 0 .75rem; border-color: var(--ai-line);
+}
+.st-key-geoai_ai_thread button p { font-size: .82rem; }
+.st-key-geoai_ai_thread [data-testid="stAlert"] { border-radius: 12px; }
+.st-key-geoai_ai_thread [data-testid="stAlertContentText"] p { font-size: .85rem; }
+.st-key-geoai_ai_follow { display: none !important; }
+.st-key-geoai_ai_composer {
+    flex: 0 0 auto; border-top: 1px solid var(--ai-line); padding-top: .55rem; gap: .42rem;
+}
+.st-key-geoai_ai_composer .ai-context {
+    display: block; width: fit-content; max-width: 100%; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; background: var(--ai-soft); color: var(--ai-muted);
+    border-radius: 20px; padding: .22rem .55rem; font-size: .72rem;
+}
+.st-key-geoai_ai_composer [data-testid="stChatInput"] {
+    border-radius: 18px; padding: .12rem .25rem; background: var(--ai-soft);
+}
+.st-key-geoai_ai_composer [data-testid="stChatInput"] textarea { font-size: .92rem; }
+.st-key-geoai_ai_composer [data-testid="stChatInput"] [data-baseweb="textarea"]:focus-within {
+    border-color: #718cc6 !important;
+}
+@media (max-width: 859px) {
+    .st-key-geoai_ai_panel { width: min(420px, 100vw) !important; box-shadow: -8px 0 24px #15223820; }
+}
+@media (max-width: 480px) {
+    .st-key-geoai_ai_panel { width: 100vw !important; padding-inline: .75rem; }
+}
+</style>
+"""
+_DEFAULT_QUESTION = "解释当前结果和局限，按优先顺序给出建议。"
+_FOLLOW_CHAT = st.components.v2.component(
+    "geoai_follow_chat",
+    html="<span></span>",
+    js="""export default function ({parentElement, data}) {
+        const panel = parentElement.ownerDocument.querySelector('.st-key-geoai_ai_panel');
+        const thread = panel?.querySelector('.st-key-geoai_ai_thread');
+        if (!thread || thread.dataset.aiTurn === data.turn) return;
+        thread.dataset.aiTurn = data.turn;
+        const frame = requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+        return () => cancelAnimationFrame(frame);
+    }""",
+)
 
-    key = hashlib.sha256(
-        (repr((task, llm.destination(cfg), cfg["text"], cfg["vision"])) + str(context)).encode()
-    ).hexdigest()[:20]
-    with st.expander(cfg["provider"] + " · 智能解读 · " + task.kind):
+
+
+def explain(task, role, context, images=None):
+    """Render a case-aware assistant; open/close never sends requests."""
+    cfg = llm.config()
+    dock = "ai-open:" + str((task.case, task.module))
+    st.html(_DRAWER_CSS)
+    if not st.session_state.get(dock):
+        with st.container(key="geoai_ai_button"):
+            st.button("AI 解读", key=dock + ":open", type="primary",
+                      on_click=lambda: st.session_state.__setitem__(dock, True))
+        return
+
+    with st.container(key="geoai_ai_panel"):
+        # Header controls live outside the scrollable transcript.
+        with st.container(key="geoai_ai_header"):
+            title, more, fresh, close = st.columns([6, 1, 1, 1], gap="small", vertical_alignment="center")
+            title.markdown("**AI 解读**")
+            close.button("关闭", icon=":material/close:", key=dock + ":close", help="收起 AI 解读",
+                         on_click=lambda: st.session_state.__setitem__(dock, False))
+        if not cfg["enabled"]:
+            st.info("AI 解读尚未启用。[前往连接设置](?admin=settings)")
+            return
+        try:
+            target = llm.destination(cfg)
+        except ValueError as exc:
+            st.warning(str(exc))
+            st.markdown("[前往连接设置](?admin=settings)")
+            return
+        key = hashlib.sha256(
+            (repr((task, target, cfg["text"], cfg["vision"])) + str(context)).encode()
+        ).hexdigest()[:20]
+        outgoing_context = {
+            "页面": task.module,
+            **({"数据集": task.dataset} if task.dataset else {}),
+            **({"样区": task.scene} if task.scene else {}),
+            **({"对象": task.obj} if task.obj else {}),
+            "页面数据": context,
+        }
         chat = st.session_state.setdefault("dialog:" + key, [])
-        for m in chat:
-            st.text(("问　" if m["role"] == "user" else "答　") + m["content"])
-        question = st.text_input(
-            "向模型提问", key="ask:" + key, placeholder="留空生成当前结果解读，也可以继续追问"
-        )
-        photos = []
-        if images and cfg["images"] and cfg["vision"] and st.checkbox("同时发送下方影像", key="send:" + key):
-            photos = list(images())
-            st.image(photos, width=165)
-        q = question.strip() or "解释当前结果和局限，按优先顺序给出建议。"
-        prompt, msgs = llm.messages(role, context, q, chat, [_image_url(p) for p in photos])
-        st.caption(
-            f"发送至 {cfg['url']} · {cfg['vision' if photos else 'text']} · {len(photos)} 张影像 · 最近 {min(3,len(chat)//2)} 轮对话。请勿输入密钥或敏感信息。"
-        )
-        if st.checkbox("预览将发送的文本", key="preview:" + key):
-            st.json([m if isinstance(m["content"], str) else m["content"][0] for m in msgs])
-        a, b, c = st.columns(3)
-        send = a.button("发送并解读", key="go:" + key)
-        refresh = b.button("重新生成", key="retry:" + key)
-        if c.button("清空对话", key="clear:" + key):
+        pending_key = "ai-pending:" + key
+        pending = st.session_state.get(pending_key)
+        photo_key = "send:" + key
+        if st.session_state.pop("ai-reset-photo:" + key, False):
+            st.session_state.pop(photo_key, None)
+        use_photos = False
+        if fresh.button("新对话", icon=":material/edit_square:", help="开始新对话",
+                        key="clear:" + key, disabled=not (chat or pending)):
             chat.clear()
             st.session_state.pop("last:" + key, None)
+            st.session_state.pop(pending_key, None)
+            st.session_state["ai-reset-photo:" + key] = True
             st.rerun()
-        if send or refresh:
-            try:
-                origin = replace(task, kind=task.kind + " · 追问") if question.strip() else task
-                with st.spinner("模型正在分析"):
-                    answer, row = llm.ask(
-                        origin,
-                        prompt,
-                        msgs,
-                        cache=st.session_state.setdefault("llm-cache", {}),
-                        refresh=refresh,
-                    )
-                chat.extend([{"role": "user", "content": q}, {"role": "assistant", "content": answer}])
-                st.session_state["last:" + key] = row
-                st.text(answer)
-            except ValueError as e:
-                st.warning(str(e))
-        row = st.session_state.get("last:" + key)
-        if row:
-            st.caption(
-                f"{row['status']} · 输入 {row['input'] if row['input'] is not None else '未知'} · 输出 {row['output'] if row['output'] is not None else '未知'} Token · {row['elapsed']} 秒 · [本次明细](?admin=calls&task={row['task']}) · [案例用量](?admin=usage&owner={task.case})"
-            )
+        with more.popover("⋯", help="对话选项与发送范围"):
+            st.markdown("**对话选项**")
+            with st.expander("发送范围与连接详情"):
+                st.write("只在发送时提交页面指标、问题和最近三轮文字。请勿输入密钥或敏感信息。")
+                st.text(f"{cfg['provider']} · {cfg['text']}")
+                st.text(cfg["url"])
+                if st.checkbox("预览将发送的上下文", key="preview:" + key):
+                    st.json(outgoing_context, expanded=False)
+                if row := st.session_state.get("last:" + key):
+                    st.caption(f"{row['status']} · {row['elapsed']} 秒 · [本次明细](?admin=calls&task={row['task']}) · [案例用量](?admin=usage&owner={task.case})")
+            if images and cfg["images"] and cfg["vision"]:
+                use_photos = st.checkbox("本次同时发送案例影像", key=photo_key)
+                if use_photos:
+                    st.caption(f"视觉模型：{cfg['vision']}。发送后会取消勾选。")
+
+        explain_click, retry, output_limit = False, False, None
+        with st.container(key="geoai_ai_thread"):
+            if not chat and not pending:
+                st.html('<div class="ai-intro"><strong>想了解当前页面的什么？</strong>'
+                        '<p>可以解释检测结果、对比模型，也可以直接提问。</p></div>')
+                explain_click = st.button("解读当前结果", key="go:" + key)
+            for message in chat:
+                with st.chat_message(message["role"]):
+                    if message["role"] == "user":
+                        st.text(message["content"])
+                    else:
+                        st.markdown(message["content"], unsafe_allow_html=False)
+            if pending:
+                with st.chat_message("user"):
+                    st.text(pending["q"])
+                st.warning(pending["error"])
+                cap = llm.recovery_limit(cfg["limit"]) if pending.get("status") == "输出达上限" else None
+                if cap:
+                    if st.button(f"提高本次输出上限至 {cap:,} Token 并重试", key="retry-with-budget:" + key,
+                                 help="仅影响本次重试，用量和费用可能增加。"):
+                        output_limit, retry = cap, True
+                else:
+                    retry = st.button("重试", key="retry:" + key)
+
+        if chat or pending:
+            turn = hashlib.sha256(repr((key, len(chat), pending)).encode()).hexdigest()[:16]
+            with st.container(key="geoai_ai_follow"):
+                _FOLLOW_CHAT(key="follow-chat-" + key, data={"turn": turn})
+
+        from html import escape
+        scope = " · ".join(filter(None, (task.scene, task.obj, task.module)))
+        share = "本次附图" if use_photos else "仅文字"
+        with st.container(key="geoai_ai_composer"):
+            st.html(f'<span class="ai-context" title="{escape(scope, quote=True)}">'
+                    f'{escape(scope)} · {share}</span>')
+            question = st.chat_input("输入问题，按回车发送", key="ask:" + key, max_chars=4000)
+        if not (explain_click or retry or question and question.strip()):
+            return
+        q = pending["q"] if retry else (question.strip() if question else _DEFAULT_QUESTION)
+        if retry and pending["photos"] and not use_photos:
+            # Retry a visual request as text only if the user explicitly sends a new question.
+            st.warning("上次请求使用了影像。若要重试，请重新勾选发送影像；也可以输入新问题，只发送文字。")
+            return
+        use_photos = use_photos and (not retry or pending["photos"])
+        st.session_state["ai-reset-photo:" + key] = True
+        try:
+            photos = []
+            if use_photos:
+                from .annotation_lab import _image_url
+                photos = [_image_url(photo) for photo in images()]
+            prompt, msgs = llm.messages(role, outgoing_context, q, chat, photos)
+            origin = replace(task, kind=task.kind + " · 追问") if q != _DEFAULT_QUESTION else task
+            with st.spinner("AI 正在分析…"):
+                answer, row = llm.ask(
+                    origin, prompt, msgs, cache=st.session_state.setdefault("llm-cache", {}),
+                    refresh=retry, output_limit=output_limit,
+                )
+        except ValueError as exc:
+            st.session_state[pending_key] = dict(q=q, error=str(exc), photos=use_photos, status=getattr(exc, "status", None))
+        else:
+            chat.extend([{"role": "user", "content": q}, {"role": "assistant", "content": answer}])
+            st.session_state["last:" + key] = row
+            st.session_state.pop(pending_key, None)
+        st.rerun()
