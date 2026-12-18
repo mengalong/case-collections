@@ -168,3 +168,27 @@ def test_board_contains_aligned_source_layers_and_all_models():
     html = board(scene, masks, {k: {"f1": None} for k in masks})
     assert html.count("data:image/png;base64,") == 8
     assert "八图联动" in html and "错分检查" in html and "__DATA__" not in html
+
+
+def test_manual_geometry_split_merge_and_persistence(tmp_path):
+    from case_core import review_drafts as d
+
+    s = sample()
+    base = proposal(s)
+    path = tmp_path / "review.json"
+    initial = d.read(path)
+    p = next(q for q in base.patches if q.kind == maps.ADD)
+    a = d.update(base, initial, p.code, "拆分", [(59, 30), (59, 75)])
+    split = d.materialize(base, a)
+    assert len(split.patches) == len(base.patches) + 1
+    assert (split.apply(a["decisions"]) > 0).sum() == s.history.sum() + 625
+    b = d.update(base, a, p.code, "合并", other="C004")
+    d.persist(path, b)
+    combined = d.materialize(base, d.read(path))
+    assert np.array_equal(combined.apply(b["decisions"]), base.apply({p.code: maps.KEEP}))
+    c = d.update(base, b, p.code, "修正", [(48, 40), (58, 40), (58, 50), (48, 50)])
+    c = d.update(base, c, None, "补绘", [(60, 5), (70, 5), (70, 15), (60, 15)])
+    assert (d.materialize(base, c).apply(c["decisions"]) > 0).sum() == s.history.sum() + 200
+    with pytest.raises(ValueError):
+        d.update(base, c, None, "补绘", [(60, 5), (70, 5), (70, 15), (60, 15)])
+    assert np.array_equal(base.apply({}), base.history)

@@ -10,6 +10,8 @@ import pandas as pd
 from rasterio.io import MemoryFile
 import streamlit as st
 
+from . import review_drafts as drafts
+from .review_ui import editor, save, aid
 from .llm_ui import Task, explain
 from .change_models import RF, METHODS, counts, scores, forests, predictions
 from .geoai_metrics import percent
@@ -133,9 +135,16 @@ def comparison(scene, masks, metrics, key, forest):
             stack=False,
             y_label="平方米",
         )
-    explain(Task("building-change","建筑变化检测","模型效果解读","WHU-CD",f"WHU-{scene.number:03}"),"变化分析",
-        {"年份":"2012—2016","随机森林":forest.label,"变化像素指标":values,"每像素平方米":.04},
-        lambda:[scene.old.image,scene.new.image,*[direction(scene.new.image,masks[k],scene.history) for k in selection]])
+    explain(
+        Task("building-change", "建筑变化检测", "模型效果解读", "WHU-CD", f"WHU-{scene.number:03}"),
+        "变化分析",
+        {"年份": "2012—2016", "随机森林": forest.label, "变化像素指标": values, "每像素平方米": 0.04},
+        lambda: [
+            scene.old.image,
+            scene.new.image,
+            *[direction(scene.new.image, masks[k], scene.history) for k in selection],
+        ],
+    )
     with st.expander("查看六个样区的合并成绩与逐区对比"):
         dst = ROOT / f"comparison-{key or 'paris'}.json"
         data = json.loads(dst.read_bytes()) if dst.is_file() else None
@@ -188,10 +197,20 @@ def crop(p, side):
     return np.s_[y0 : y0 + span, x0 : x0 + span]
 
 
-def review(scene, proposal, decisions):
+def review(scene, proposal, decisions, base, draft, path, method):
+    st.caption(
+        "对照两年影像，检查预测是否准确。C 编号标识本批候选，按面积展示。仅通过的区域更新地图。复核决定自动保存。"
+    )
+    if draft.get("undo"):
+
+        def undo_last():
+            undo = draft["undo"]
+            drafts.persist(path, dict(undo[-1], undo=undo[:-1]))
+
     patches = proposal.patches
     if not patches:
-        st.info("没有达到最小面积的候选。可调低面积门槛或切换样区。")
+        st.info("没有达到最小面积的候选。可调低门槛或直接补绘。")
+        editor(scene, base, proposal, draft, path, None, None, None, "")
         return
     by_id = {p.code: p for p in patches}
     pending = [p for p in patches if p.code not in decisions]
@@ -199,33 +218,50 @@ def review(scene, proposal, decisions):
         f"共 {len(patches)} 个区域 · 待复核 {len(pending)} · 已通过 {list(decisions.values()).count(KEEP)} · 已驳回 {list(decisions.values()).count(REJECT)}。仅通过的区域写入更新图。"
     )
 
+    st.progress((len(patches) - len(pending) - list(decisions.values()).count(drafts.HOLD)) / len(patches))
+
     def label(code):
         item = by_id[code]
-        return f"{code}　{item.kind}　{item.area:,.2f} m²　·　{decisions.get(code,PENDING)}"
+        op = draft["edits"].get(code, {}).get("operation", "")
+        return f"{code}　{op}{item.kind}　{item.area:,.2f} m²　·　{decisions.get(code,PENDING)}"
 
     token = proposal.signature
     widget = f"patch-{token}"
-    selection = st.selectbox("选择变化区域（按面积排序）", list(by_id), format_func=label, key=widget)
+    category = st.radio(
+        "筛选候选", ["全部", PENDING, KEEP, REJECT, drafts.HOLD, ADD, "疑似拆除"], horizontal=True
+    )
+    visible = [q.code for q in patches if category in ("全部", q.kind, decisions.get(q.code, PENDING))]
+    if not visible:
+        st.info("没有符合此条件的候选，请选择其他筛选项。")
+        visible = list(by_id)
+    if st.session_state.get(widget) not in visible:
+        st.session_state[widget] = visible[0]
+    selection = st.selectbox("选择变化区域（按面积排序）", visible, format_func=label, key=widget)
     p = by_id[selection]
     box = crop(p, len(scene.history))
     focus = proposal.regions[box] == p.number
-    gallery(
-        [
-            ("2012 · 历史建筑底图", paint(scene.old.image[box], (scene.history[box], BLUE))),
-            ("2016 · 最新影像", scene.new.image[box]),
-            (
-                f"{selection} · {p.kind}",
-                paint(scene.new.image[box], (focus, GREEN if p.kind == ADD else RED)),
-            ),
+
+    def images(q):
+        area = crop(q, len(scene.history))
+        mask = proposal.regions[area] == q.number
+        return [
+            paint(scene.old.image[area], (scene.history[area], BLUE)),
+            scene.new.image[area],
+            paint(scene.new.image[area], (mask, GREEN if q.kind == ADD else RED)),
         ]
+
+    gallery(list(zip(["2012 · 蓝色为原有建筑", "2016 · 最新影像", f"{selection} · {p.kind}"], images(p))))
+    note = st.text_input(
+        "复核意见", key="opinion-" + token + selection, placeholder="例如右侧停车场被误圈，已修正"
     )
 
     def decide(status):
-        if status == PENDING:
-            decisions.pop(selection, None)
-        else:
-            decisions[selection] = status
-            st.session_state[widget] = next((q.code for q in patches if q.code not in decisions), selection)
+        revised = drafts.update(base, draft, selection, "撤回" if status == PENDING else status, note=note)
+        save(path, draft, revised)
+        if status != PENDING:
+            st.session_state[widget] = next(
+                (q.code for q in patches if q.code not in revised["decisions"]), selection
+            )
 
     left, right, undo = st.columns(3)
     for col, status, caption in [
@@ -242,6 +278,17 @@ def review(scene, proposal, decisions):
             type="primary" if status == KEEP else "secondary",
             disabled=status == PENDING and selection not in decisions,
         )
+    skip, rollback = st.columns(2)
+    skip.button("暂缓并继续", on_click=decide, args=(drafts.HOLD,), width="stretch")
+    if draft.get("undo"):
+        rollback.button("撤销上次操作（含轮廓）", on_click=undo_last, width="stretch")
+    editor(scene, base, proposal, draft, path, p, box, focus, note)
+    aid(scene, proposal, method, p, images)
+    with st.expander("复核操作记录"):
+        st.write(
+            f"候选唯一编号　{token}-{selection}　·　暂缓 {list(decisions.values()).count(drafts.HOLD)} 处"
+        )
+        st.dataframe(draft["events"], hide_index=True)
     with st.expander("全区定位与候选清单"):
         view = direction(scene.new.image, proposal.regions > 0, scene.history)
         x, y, w, h = p.box
@@ -258,7 +305,7 @@ def review(scene, proposal, decisions):
         )
 
 
-def maps(scene, proposal, decisions, method, forest_label, threshold, metrics):
+def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, draft, path):
     updated = proposal.apply(decisions) > 0
     before = scores(counts(scene.history, scene.reference))["iou"]
     after = scores(counts(updated, scene.reference))["iou"]
@@ -287,10 +334,16 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics):
         st.iframe(html, height=610)
         st.download_button("下载离线卷帘对照", html, f"WHU-{scene.number}-viewer.html", "text/html")
     files = export(scene, proposal, decisions, method, forest_label, threshold, metrics)
-    save, download, single = st.columns(3)
-    if save.button("保存为新版本", type="primary", width="stretch", disabled=not decisions):
-        path = save_version(files)
-        st.success(f"已保存 {path.name}，历史底图未改动。")
+    report = json.loads(files["report.json"])
+    report["edits"] = draft["edits"]
+    report["events"] = draft["events"]
+    from .map_updates import encode
+
+    files["report.json"] = encode(report)
+    save_col, download, single = st.columns(3)
+    if save_col.button("保存为新版本", type="primary", width="stretch", disabled=not decisions):
+        saved = save_version(files)
+        st.success(f"已保存 {saved.name}，历史底图未改动。")
     download.download_button(
         "下载地图与增量 ZIP",
         archive(files),
@@ -308,7 +361,11 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics):
     st.caption(
         "压缩包包含历史图、更新图、已通过的增删、完整复核记录、评估报告和带投影的建筑 GeoTIFF。GeoJSON 使用 WGS84。"
     )
-    explain(Task("building-change","地图更新","地图质量分析","WHU-CD",f"WHU-{scene.number:03}"),"地图质量",{"来源":method,"复核":decisions,"更新前IoU":before,"更新后IoU":after})
+    explain(
+        Task("building-change", "地图更新", "地图质量分析", "WHU-CD", f"WHU-{scene.number:03}"),
+        "地图质量",
+        {"来源": method, "复核": decisions, "更新前IoU": before, "更新后IoU": after},
+    )
     history = versions(scene.number)
     if history:
         st.markdown("#### 本样区保存的版本")
@@ -322,8 +379,15 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics):
         if report["signature"] == proposal.signature:
 
             def restore():
-                decisions.clear()
-                decisions.update(report["decisions"])
+                save(
+                    path,
+                    draft,
+                    dict(
+                        decisions=report["decisions"],
+                        edits=report.get("edits", {}),
+                        events=report.get("events", []),
+                    ),
+                )
 
             st.button("用此版本恢复当前复核决定", on_click=restore)
         else:
@@ -373,12 +437,15 @@ def render_change_case():
         st.session_state["whu-settings"] = (method, threshold)
         model_key = key if method == RF else ""
         proposal = propose(scene.history, masks[method], threshold, 0.04, (number, method, model_key))
-        book = st.session_state.setdefault("whu-decisions", {})
-        decisions = book.setdefault(proposal.signature, {})
+        path = ROOT / "drafts" / (proposal.signature + ".json")
+        draft = drafts.read(path)
+        base = proposal
+        proposal = drafts.materialize(base, draft)
+        decisions = draft["decisions"]
         if mode == "变化复核":
-            review(scene, proposal, decisions)
+            review(scene, proposal, decisions, base, draft, path, method)
         else:
-            maps(scene, proposal, decisions, method, forest.label, threshold, metrics)
+            maps(scene, proposal, decisions, method, forest.label, threshold, metrics, draft, path)
     except (ImportError, OSError, ValueError, RuntimeError, BadZipFile) as error:
         st.error(f"当前案例无法完整运行。{error}")
         st.code(

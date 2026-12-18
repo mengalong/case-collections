@@ -53,7 +53,7 @@ class Proposal:
     def apply(self, decisions):
         """旧图上做非重叠区域的增删，未确认部分逐像素保留。"""
         if set(decisions) - {p.code for p in self.patches} or any(
-            v not in (KEEP, REJECT, PENDING) for v in decisions.values()
+            v not in (KEEP, REJECT, PENDING, "暂缓") for v in decisions.values()
         ):
             raise ValueError("复核记录不属于当前候选集或状态无效")
         accepted = [p.number for p in self.patches if decisions.get(p.code) == KEEP]
@@ -181,7 +181,9 @@ def export(scene, proposal, decisions, method, forest, minimum, metrics):
         decisions=decisions,
         counts={
             k: sum(decisions.get(p.code, PENDING) == k for p in proposal.patches)
-            for k in (PENDING, KEEP, REJECT)
+            for k in (
+                (PENDING, KEEP, REJECT, "暂缓") if "暂缓" in decisions.values() else (PENDING, KEEP, REJECT)
+            )
         },
         change_metrics=metrics,
         history_on_2016=scores(counts(scene.history, scene.reference)),
