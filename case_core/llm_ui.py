@@ -85,36 +85,10 @@ def settings():
         )
         a, b, c, d = st.columns(4)
         cfg["timeout"] = a.number_input("超时（秒）", 5, 300, cfg["timeout"], on_change=_invalidate)
-        connection_fields = ("provider", "url", "text", "vision")
-        saved_connection = bool(
-            current["text"] and not entered
-            and all(current[k] == cfg[k] for k in connection_fields)
+        cfg["limit"] = b.number_input(
+            "最大输出 Token", 32, 65536, cfg["limit"], on_change=_invalidate,
+            key=prefix + "output-limit",
         )
-        if saved_connection:
-            with b.form(prefix + "output-limit-form", border=False, enter_to_submit=True):
-                value = st.number_input(
-                    "最大输出 Token", 32, 65536, cfg["limit"], key=prefix + "saved-output-limit",
-                    help="回车或点击下方按钮，仅保存这项参数，不重新发起模型测试。",
-                )
-                if st.form_submit_button("保存输出上限", width="stretch"):
-                    latest = llm.config()
-                    if any(latest[k] != current[k] for k in connection_fields):
-                        st.warning("已保存的模型配置发生了变化。刷新页面后再修改输出上限。")
-                    else:
-                        _invalidate()
-                        try:
-                            if latest["limit"] != value:
-                                llm.save("config", dict(latest, limit=value))
-                        except (OSError, sqlite3.Error):
-                            st.error("未能保存输出上限，请稍后重试。")
-                        else:
-                            cfg["limit"] = value
-                            st.success(f"已保存：{value:,} Token")
-        else:
-            cfg["limit"] = b.number_input(
-                "最大输出 Token", 32, 65536, cfg["limit"], on_change=_invalidate,
-                key=prefix + "draft-output-limit", help="更换模型或连接时，随连接配置一起测试并保存。",
-            )
         cfg["temperature"] = c.slider("Temperature", 0.01, 1.0, cfg["temperature"], on_change=_invalidate)
         cfg["retries"] = d.number_input(
             "失败重试次数", 0, 2, cfg["retries"], on_change=_invalidate, help="超时重试可能产生额外费用"
@@ -172,9 +146,18 @@ def settings():
         except ValueError as exc:
             st.error(str(exc))
     proof = st.session_state.get("connection-proof")
-    if b.button("保存配置", type="primary", disabled=not proof, width="stretch"):
+    connection_fields = ("provider", "url", "text", "vision")
+    same_connection = bool(current["text"] and not entered and
+                           all(current[k] == cfg[k] for k in connection_fields))
+    if b.button("保存配置", type="primary", disabled=not (proof or same_connection), width="stretch"):
         try:
-            llm.save_verified(cfg, entered, proof[0])
+            if proof:
+                llm.save_verified(cfg, entered, proof[0])
+            else:
+                latest = llm.config()
+                if any(latest[k] != current[k] for k in current):
+                    raise ValueError("已保存配置发生变化，请刷新页面后重试。")
+                llm.save("config", cfg)
         except ValueError:
             _invalidate()
             raise

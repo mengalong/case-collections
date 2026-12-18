@@ -117,7 +117,7 @@ def test_settings_page_gates_save_and_invalidates_changed_fields(isolated):
     def button(label):
         return next(b for b in page.button if b.label == label)
 
-    assert button("保存配置").disabled
+    assert not button("保存配置").disabled
     page.selectbox[0].select("DeepSeek").run()
     assert page.text_input[0].value == llm.PROVIDERS["DeepSeek"]
     page.text_input[1].input("new-key")
@@ -133,16 +133,17 @@ def test_settings_page_gates_save_and_invalidates_changed_fields(isolated):
     assert len(calls) == 2 and page.text_input[1].value == ""
     assert keys[llm.account_for(llm.config())] == "new-key"
 
-def test_existing_output_limit_saves_without_retesting_and_survives_reload(isolated):
+def test_existing_parameters_save_together_without_retesting(isolated):
     keys, calls = isolated
     page = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15)
     page.query_params.update(admin="settings")
     page.run()
     prior = llm.config()
     next(n for n in page.number_input if n.label == "最大输出 Token").set_value(4096)
-    next(b for b in page.button if b.label == "保存输出上限").click().run()
+    next(n for n in page.number_input if n.label == "超时（秒）").set_value(90)
+    next(b for b in page.button if b.label == "保存配置").click().run()
     assert not page.exception and not page.error
-    assert llm.config() == dict(prior, limit=4096)
+    assert llm.config() == dict(prior, limit=4096, timeout=90)
     assert not calls and keys == {"qianfan": "previous-key"}
     reloaded = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15)
     reloaded.query_params.update(admin="settings")
