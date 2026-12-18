@@ -158,3 +158,13 @@ def test_workflow_approve_reject_undo_save_and_reopen(monkeypatch, tmp_path):
     }
     a.button[1].click().run()
     assert a.metric[0].value == "1 / 2"
+
+
+def test_board_contains_aligned_source_layers_and_all_models():
+    from case_core.change_board import board
+
+    scene = sample()
+    masks = {key: scene.change for key in models.METHODS}
+    html = board(scene, masks, {k: {"f1": None} for k in masks})
+    assert html.count("data:image/png;base64,") == 8
+    assert "八图联动" in html and "错分检查" in html and "__DATA__" not in html

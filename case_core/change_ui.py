@@ -69,51 +69,69 @@ def metrics_table(metrics):
 
 
 def comparison(scene, masks, metrics, key, forest):
-    view = st.radio(
-        "图层", ["变化方向", "错分检查", "原始影像与标注"], horizontal=True, label_visibility="collapsed"
-    )
-    if view == "原始影像与标注":
-        gallery(
-            [
-                ("2012 · 原始影像", scene.old.image),
-                ("2016 · 原始影像", scene.new.image),
-                ("官方变化标注 · 黄", paint(scene.new.image, (scene.change, GOLD))),
-            ]
-        )
-        gallery(
-            [
-                ("2012 · 历史建筑", paint(scene.old.image, (scene.history, BLUE))),
-                ("2016 · 参考建筑", paint(scene.new.image, (scene.reference, BLUE))),
-            ]
-        )
-    else:
-        if view == "变化方向":
-            st.caption(
-                "绿 · 疑似新增　　红 · 疑似拆除　｜　用 2012 年建筑底图判断方向，变化范围可能只覆盖建筑的一部分。"
-            )
-            images = [direction(scene.new.image, mask, scene.history) for mask in masks.values()]
+    from .change_board import board
+
+    st.iframe(board(scene, masks, metrics), alt="双期原图、建筑标注、官方变化与模型预测联动对照")
+    st.caption("上排看两年的原图和建筑标注，下排对照官方变化与预测。新增和拆除方向按 2012 年建筑范围推断。")
+    st.markdown("#### 当前样区 · 检测结果")
+    selection = st.multiselect("对比模型", list(masks), default=list(masks), key="compare-whu") or list(masks)
+    values = {k: metrics[k] for k in selection}
+    metrics_table(values)
+    objective = st.radio("优先目标", ["综合表现", "少漏检", "少误报"], horizontal=True)
+    field = {"综合表现": "f1", "少漏检": "fn", "少误报": "fp"}[objective]
+    ranking = [k for k in selection if values[k][field] is not None]
+    if ranking:
+        best = sorted(ranking, key=lambda k: values[k][field], reverse=field == "f1")[0]
+        v = values[best]
+        if not scene.change.any():
+            st.info("官方未标出建筑变化。请重点看误报面积，无真实变化时召回率不适用。")
         else:
-            st.caption("绿 · 正确识别　　红 · 误报　　黄 · 漏检　｜　对照 WHU 官方变化标签。")
-            images = [
-                paint(
-                    scene.new.image,
-                    (mask & scene.change, GREEN),
-                    (mask & ~scene.change, RED),
-                    (~mask & scene.change, GOLD),
-                )
-                for mask in masks.values()
-            ]
-        gallery(
-            [
-                (f"{name}　·　变化 F1 {percent(metrics[name]['f1'])}", image)
-                for name, image in zip(METHODS, images)
-            ]
-        )
-    st.markdown("#### 当前样区")
-    metrics_table(metrics)
-    st.caption(
-        "查准率看报出的变化有多少是真的，召回率看实际变化找回了多少。F1 综合两者，IoU 看预测与标注重叠的比例。没有可计算的分母时留空。"
+            st.info(
+                f"按「{objective}」排序，{best} 排在首位。它找回了 {percent(v['recall'])} 的真实变化，误报 {v['fp']*.04:,.1f} ㎡，漏检 {v['fn']*.04:,.1f} ㎡。这些比例按面积统计，不代表建筑栋数。"
+            )
+    st.bar_chart(
+        pd.DataFrame(
+            {
+                k: {"查准率": v["precision"], "召回率": v["recall"], "F1": v["f1"], "IoU": v["iou"]}
+                for k, v in values.items()
+            }
+        ).T
+        * 100,
+        stack=False,
+        height=210,
+        y_label="百分比",
     )
+    with st.expander("每个指标怎么算？用本区实际像素解释"):
+        st.write(
+            "查准率看报出的变化有多少是真的，召回率看实际变化找回了多少。F1 平衡二者，IoU 衡量两块范围重合程度。四项越高越好，分母为零时显示 —。"
+        )
+        for k, v in values.items():
+            a, b, c = v["tp"], v["fp"], v["fn"]
+            st.markdown(f"**{k}**　命中 {a:,}，误报 {b:,}，漏检 {c:,} 像素。每像素 0.04 ㎡。")
+            st.write(
+                f"查准率 {a:,} ÷ {a+b:,} = {percent(v['precision'])}　召回率 {a:,} ÷ {a+c:,} = {percent(v['recall'])}"
+            )
+            st.write(
+                f"F1 {2*a:,} ÷ {2*a+b+c:,} = {percent(v['f1'])}　IoU {a:,} ÷ {a+b+c:,} = {percent(v['iou'])}"
+            )
+    with st.expander("新增、拆除和误差面积"):
+        rows = []
+        for k in selection:
+            p = propose(scene.history, masks[k], 0.04, 0.04, k)
+            row = {"模型": k}
+            for kind in (ADD, "疑似拆除"):
+                parts = [q.area for q in p.patches if q.kind == kind]
+                row[kind + "区域数"] = len(parts)
+                row[kind + " (㎡)"] = round(sum(parts), 2)
+            row["净增 (㎡)"] = round(row["疑似新增 (㎡)"] - row["疑似拆除 (㎡)"], 2)
+            rows.append(row)
+        st.dataframe(rows, hide_index=True)
+        st.caption("相邻的同方向变化合为一个区域，这里保留全部像素。复核时另按面积过滤。")
+        st.bar_chart(
+            pd.DataFrame({k: {"误报": v["fp"] * 0.04, "漏检": v["fn"] * 0.04} for k, v in values.items()}).T,
+            stack=False,
+            y_label="平方米",
+        )
     with st.expander("查看六个样区的合并成绩与逐区对比"):
         dst = ROOT / f"comparison-{key or 'paris'}.json"
         data = json.loads(dst.read_bytes()) if dst.is_file() else None
@@ -329,6 +347,11 @@ def render_change_case():
         mode = st.segmented_control(
             "工作区",
             ["模型对比", "变化复核", "地图更新与导出"],
+            format_func=lambda k: {
+                "模型对比": "建筑变化检测",
+                "变化复核": "人工复核与修正",
+                "地图更新与导出": "地图更新与成果",
+            }[k],
             default="模型对比",
             label_visibility="collapsed",
         )
