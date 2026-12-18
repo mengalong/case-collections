@@ -22,6 +22,14 @@ CASES = (
         description="对比随机森林与 FasterSeg 的地物识别结果，查看原始标注，复核并导出建筑轮廓。",
         capabilities=("pixel-inspection", "image-processing", "semantic-segmentation", "building-vectorization"),
     ),
+    CaseDefinition(
+        case_id="building-change",
+        name="城市建筑变化检测与地图更新",
+        icon="🏙️",
+        stage="工作台",
+        description="对照基督城两期航空影像，比较三种模型，复核疑似新增和拆除区域，生成更新地图。",
+        capabilities=("building-change-detection", "change-review", "map-update"),
+    ),
 )
 
 

@@ -2,6 +2,8 @@
 
 首页集中展示实验案例。首个案例「GeoAI遥感智能解译」支持像素检查、地物分类、建筑轮廓提取、精度评估和 GIS 导出。案例页右上角可进入「算法优化实验室」。
 
+第二个独立案例 [城市建筑变化检测与地图更新](http://127.0.0.1:8501/?case=building-change) 使用 WHU-CD 基督城 2012 年与 2016 年航空影像，比较随机森林、FasterSeg 和 BIT，在历史建筑图上逐项复核并导出增量。详见[样区、指标、复现和地图版本说明](docs/building-change.md)。
+
 ## 本地运行
 
 在项目目录运行以下命令。已有 `case` 环境可以跳过创建步骤。
@@ -19,6 +21,19 @@ conda run -n case streamlit run app.py --server.address 127.0.0.1
 - **复核与导出**按四邻域提取建筑掩膜的连通区域，支持过滤小区域和简化面。选择编号即可定位轮廓，并标记保留或排除。可下载全部候选，或仅下载标记为保留的建筑面。真实影像导出 WGS84 GeoJSON，合成影像导出像素轮廓 JSON。交互地图加载 Leaflet 前端资源时需要联网。
 - **参考与标注**展示真实影像发布的原始标注。OpenEarthMap 可以将选定类别叠到原图上、查看像素标签并下载原始标注 GeoTIFF。上海可以叠加并下载参考建筑 GeoJSON。手动绘制并闭合建筑轮廓后，系统按像素中心生成像素标签，OpenEarthMap 的建筑编号为 `8`，上海和合成样本为 `1`，`0` 表示本次未圈选。手动轮廓可加入本次会话的复核候选，也可以随保留的候选导出。
 - **像素检查**保留波段、灰度转换、Sobel 梯度和 Canny 边缘演示，可查看行列号对应的地理坐标和邻域数值。
+
+## 城市建筑变化检测与地图更新
+
+完成上面的环境创建和巴黎数据准备后，按以下步骤安装第二个案例。已有实验版本也可直接使用，无需训练新模型。程序默认优先选择上下文与几何增强的最大规模随机森林。
+
+```bash
+conda run -n case python -m pip install -r requirements-change.txt
+conda run -n case python -m scripts.whu
+conda run -n case python -m scripts.fasterseg
+conda run -n case --no-capture-output python -m scripts.compare_changes
+```
+
+第四条命令预计算六区结果。也可在页面直接选择一个样区，查看三模型对比、原始影像和错分图。复核「通过」的区域才会写入更新图。数据、权重、缓存和保存的版本在 Git 忽略的 `.local/` 下，仓库保留固定下载清单和[六区实测结果](docs/whu-results.json)。
 
 ## 真实影像实验
 

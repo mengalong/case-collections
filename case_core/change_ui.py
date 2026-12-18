@@ -1,0 +1,359 @@
+"""WHU-CD 双期影像、区域复核与增量地图。"""
+
+from io import BytesIO
+import json
+from zipfile import ZipFile, BadZipFile
+
+import cv2
+import numpy as np
+import pandas as pd
+from rasterio.io import MemoryFile
+import streamlit as st
+
+from .change_models import RF, METHODS, counts, scores, forests, predictions
+from .geoai_metrics import percent
+from .map_updates import ADD, PENDING, KEEP, REJECT, propose, export, archive, save_version, versions
+from .whu import SCENES, ROOT, load_scene, digest
+
+GREEN = (28, 225, 164)
+RED = (255, 85, 72)
+GOLD = (255, 208, 69)
+BLUE = (64, 191, 255)
+
+
+def paint(rgb, *layers):
+    view = rgb.copy()
+    for mask, color in layers:
+        view[mask] = 0.49 * view[mask] + 0.51 * np.array(color)
+        contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(view, contours, -1, color, max(1, len(view) // 460))
+    return view
+
+
+def direction(rgb, mask, old):
+    return paint(rgb, (mask & ~old, GREEN), (mask & old, RED))
+
+
+def gallery(items):
+    for col, (caption, img) in zip(st.columns(len(items)), items):
+        col.image(img, caption=caption, width="stretch")
+
+
+def metrics_table(metrics):
+    rows = []
+    for name, value in metrics.items():
+        rows.append(
+            {
+                "模型": name,
+                "变化 F1": value["f1"],
+                "变化 IoU": value["iou"],
+                "查准率": value["precision"],
+                "召回率": value["recall"],
+                "误报面积 (m²)": round(value["fp"] * 0.04, 1),
+                "漏检面积 (m²)": round(value["fn"] * 0.04, 1),
+            }
+        )
+    frame = pd.DataFrame(rows)
+    columns = ["变化 F1", "变化 IoU", "查准率", "召回率"]
+    for key in columns:
+        frame[key] = frame[key] * 100
+    st.dataframe(
+        frame,
+        hide_index=True,
+        width="stretch",
+        column_config={
+            k: st.column_config.ProgressColumn(k, format="%.2f%%", min_value=0, max_value=100)
+            for k in columns
+        },
+    )
+
+
+def comparison(scene, masks, metrics, key, forest):
+    view = st.radio(
+        "图层", ["变化方向", "错分检查", "原始影像与标注"], horizontal=True, label_visibility="collapsed"
+    )
+    if view == "原始影像与标注":
+        gallery(
+            [
+                ("2012 · 原始影像", scene.old.image),
+                ("2016 · 原始影像", scene.new.image),
+                ("官方变化标注 · 黄", paint(scene.new.image, (scene.change, GOLD))),
+            ]
+        )
+        gallery(
+            [
+                ("2012 · 历史建筑", paint(scene.old.image, (scene.history, BLUE))),
+                ("2016 · 参考建筑", paint(scene.new.image, (scene.reference, BLUE))),
+            ]
+        )
+    else:
+        if view == "变化方向":
+            st.caption(
+                "绿 · 疑似新增　　红 · 疑似拆除　｜　用 2012 年建筑底图判断方向，变化范围可能只覆盖建筑的一部分。"
+            )
+            images = [direction(scene.new.image, mask, scene.history) for mask in masks.values()]
+        else:
+            st.caption("绿 · 正确识别　　红 · 误报　　黄 · 漏检　｜　对照 WHU 官方变化标签。")
+            images = [
+                paint(
+                    scene.new.image,
+                    (mask & scene.change, GREEN),
+                    (mask & ~scene.change, RED),
+                    (~mask & scene.change, GOLD),
+                )
+                for mask in masks.values()
+            ]
+        gallery(
+            [
+                (f"{name}　·　变化 F1 {percent(metrics[name]['f1'])}", image)
+                for name, image in zip(METHODS, images)
+            ]
+        )
+    st.markdown("#### 当前样区")
+    metrics_table(metrics)
+    st.caption(
+        "查准率看报出的变化有多少是真的，召回率看实际变化找回了多少。F1 综合两者，IoU 看预测与标注重叠的比例。没有可计算的分母时留空。"
+    )
+    with st.expander("查看六个样区的合并成绩与逐区对比"):
+        dst = ROOT / f"comparison-{key or 'paris'}.json"
+        data = json.loads(dst.read_bytes()) if dst.is_file() else None
+        if data and (
+            data.get("forest") != forest.label
+            or (forest.path and data.get("forest_sha256") != digest(forest.path))
+            or data["scenes"].get(str(scene.number)) != metrics
+        ):
+            data = None
+        if st.button("重新评估六个样区" if data else "评估六个样区"):
+            from scripts.compare_changes import compare
+
+            with st.spinner("正在逐区计算，请保持页面打开"):
+                compare(key)
+            data = json.loads(dst.read_bytes())
+        if data:
+            metrics_table(data["pooled"])
+            st.dataframe(
+                [
+                    {"样区": f"WHU-{int(n):03}", **{m: percent(v["f1"]) for m, v in row.items()}}
+                    for n, row in data["scenes"].items()
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+            st.download_button("下载六区评估 JSON", dst.read_bytes(), dst.name, "application/json")
+        st.caption(
+            "逐区表展示变化 F1。合并分数先累加各区命中、误报、漏检像素。六区按变化类型选取，不能代表整个官方测试集。"
+        )
+    with st.expander("识别过程与数据来源"):
+        st.write(
+            "随机森林和 FasterSeg 分别识别两期影像，只在一期被认作建筑的像素记为变化。BIT 同时读取两期影像，按变化概率 ≥ 50% 判断。"
+        )
+        st.write(
+            "三者都不使用标注做预测。官方变化标注只用于上表评分，2016 年建筑标注只用来检查地图更新质量。复核和最小面积筛选不改变模型成绩。"
+        )
+        st.write(
+            "每幅图由四块 512 像素测试瓦片拼接。采用 2016 年标注网格 NZTM2000，双期影像原点相差约 5 厘米。视角、配准和屋顶边缘差异都可能造成假变化。"
+        )
+        st.markdown(
+            "[WHU-CD 数据说明](https://gpcv.whu.edu.cn/data/building_dataset.html)　·　[BIT 源码与权重](https://github.com/justchenhao/BIT_CD)"
+        )
+
+
+def crop(p, side):
+    x, y, w, h = p.box
+    span = min(side, max(200, int(max(w, h) * 1.48)))
+    x0 = max(0, min(side - span, x + (w - span) // 2))
+    y0 = max(0, min(side - span, y + (h - span) // 2))
+    return np.s_[y0 : y0 + span, x0 : x0 + span]
+
+
+def review(scene, proposal, decisions):
+    patches = proposal.patches
+    if not patches:
+        st.info("没有达到最小面积的候选。可调低面积门槛或切换样区。")
+        return
+    by_id = {p.code: p for p in patches}
+    pending = [p for p in patches if p.code not in decisions]
+    st.caption(
+        f"共 {len(patches)} 个区域 · 待复核 {len(pending)} · 已通过 {list(decisions.values()).count(KEEP)} · 已驳回 {list(decisions.values()).count(REJECT)}。仅通过的区域写入更新图。"
+    )
+
+    def label(code):
+        item = by_id[code]
+        return f"{code}　{item.kind}　{item.area:,.2f} m²　·　{decisions.get(code,PENDING)}"
+
+    token = proposal.signature
+    widget = f"patch-{token}"
+    selection = st.selectbox("选择变化区域（按面积排序）", list(by_id), format_func=label, key=widget)
+    p = by_id[selection]
+    box = crop(p, len(scene.history))
+    focus = proposal.regions[box] == p.number
+    gallery(
+        [
+            ("2012 · 历史建筑底图", paint(scene.old.image[box], (scene.history[box], BLUE))),
+            ("2016 · 最新影像", scene.new.image[box]),
+            (
+                f"{selection} · {p.kind}",
+                paint(scene.new.image[box], (focus, GREEN if p.kind == ADD else RED)),
+            ),
+        ]
+    )
+
+    def decide(status):
+        if status == PENDING:
+            decisions.pop(selection, None)
+        else:
+            decisions[selection] = status
+            st.session_state[widget] = next((q.code for q in patches if q.code not in decisions), selection)
+
+    left, right, undo = st.columns(3)
+    for col, status, caption in [
+        (left, KEEP, "通过并继续"),
+        (right, REJECT, "驳回并继续"),
+        (undo, PENDING, "撤回复核"),
+    ]:
+        col.button(
+            caption,
+            key=f"{status}-{token}",
+            on_click=decide,
+            args=(status,),
+            width="stretch",
+            type="primary" if status == KEEP else "secondary",
+            disabled=status == PENDING and selection not in decisions,
+        )
+    with st.expander("全区定位与候选清单"):
+        view = direction(scene.new.image, proposal.regions > 0, scene.history)
+        x, y, w, h = p.box
+        cv2.rectangle(view, (x, y), (x + w, y + h), GOLD, 5)
+        image, table = st.columns(2)
+        image.image(view, caption="黄色框为当前区域", width="stretch")
+        table.dataframe(
+            [
+                {"编号": q.code, "类型": q.kind, "面积 (m²)": q.area, "状态": decisions.get(q.code, PENDING)}
+                for q in patches
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+
+
+def maps(scene, proposal, decisions, method, forest_label, threshold, metrics):
+    updated = proposal.apply(decisions) > 0
+    before = scores(counts(scene.history, scene.reference))["iou"]
+    after = scores(counts(updated, scene.reference))["iou"]
+    left, middle, right = st.columns(3)
+    left.metric("通过的变化区域", f"{list(decisions.values()).count(KEEP)} / {len(proposal.patches)}")
+    middle.metric("建筑净增面积", f"{(int(updated.sum())-int(scene.history.sum()))*.04:+,.1f} m²")
+    right.metric(
+        "更新图建筑 IoU",
+        percent(after),
+        None if before is None or after is None else f"{100*(after-before):+.2f} 个百分点",
+    )
+    gallery(
+        [
+            ("2012 · 历史建筑", paint(scene.old.image, (scene.history, BLUE))),
+            ("已通过的增删 · 绿增红减", direction(scene.new.image, updated ^ scene.history, scene.history)),
+            ("2016 · 更新后建筑", paint(scene.new.image, (updated, BLUE))),
+        ]
+    )
+    st.caption(
+        f"更新前建筑 IoU 为 {percent(before)}。两次都和 2016 年参考建筑比较。待复核和驳回区域保留历史状态，地图仅覆盖本样区。"
+    )
+    if st.checkbox("打开双期地图卷帘对照"):
+        from .change_viewer import viewer
+
+        html = viewer(scene, updated)
+        st.iframe(html, height=610)
+        st.download_button("下载离线卷帘对照", html, f"WHU-{scene.number}-viewer.html", "text/html")
+    files = export(scene, proposal, decisions, method, forest_label, threshold, metrics)
+    save, download, single = st.columns(3)
+    if save.button("保存为新版本", type="primary", width="stretch", disabled=not decisions):
+        path = save_version(files)
+        st.success(f"已保存 {path.name}，历史底图未改动。")
+    download.download_button(
+        "下载地图与增量 ZIP",
+        archive(files),
+        f"WHU-{scene.number}-{method}.zip",
+        "application/zip",
+        width="stretch",
+    )
+    single.download_button(
+        "下载更新图 GeoJSON",
+        files["updated.geojson"],
+        f"WHU-{scene.number}-2016.geojson",
+        "application/geo+json",
+        width="stretch",
+    )
+    st.caption(
+        "压缩包包含历史图、更新图、已通过的增删、完整复核记录、评估报告和带投影的建筑 GeoTIFF。GeoJSON 使用 WGS84。"
+    )
+    history = versions(scene.number)
+    if history:
+        st.markdown("#### 本样区保存的版本")
+        chosen = st.selectbox("版本时间（UTC）", history, format_func=lambda p: p.name)
+        report = json.loads((chosen / "report.json").read_bytes())
+        blob = (chosen / "map.zip").read_bytes()
+        st.write(
+            f"{report['method']} · 最小面积 {report['minimum_m2']} m² · 通过 {report['counts'][KEEP]} 个区域 · 建筑 IoU {percent(report['updated_on_2016']['iou'])}"
+        )
+        st.download_button("下载此版本", blob, chosen.name + ".zip", "application/zip")
+        if report["signature"] == proposal.signature:
+
+            def restore():
+                decisions.clear()
+                decisions.update(report["decisions"])
+
+            st.button("用此版本恢复当前复核决定", on_click=restore)
+        else:
+            st.caption("切换到与此版本相同的模型、面积和候选集后可以恢复决定。")
+        with st.expander("查看已保存的地图"):
+            with ZipFile(BytesIO(blob)) as z, MemoryFile(z.read("updated.tif")) as mem, mem.open() as src:
+                st.image(paint(scene.new.image, (src.read(1) > 0, BLUE)), width=520)
+
+
+def render_change_case():
+    try:
+        options = forests()
+        left, right = st.columns([1, 1.4])
+        number = left.selectbox(
+            "WHU-CD · 新西兰基督城", SCENES, format_func=lambda n: f"WHU-{n:03}　·　2012 → 2016"
+        )
+        key = right.selectbox("随机森林对照版本", list(options), format_func=lambda k: options[k].label)
+        forest = options[key]
+        scene = load_scene(number)
+        progress = st.empty()
+        masks = predictions(
+            scene.old, scene.new, forest, lambda name: progress.info(f"正在计算 {name} 的变化范围…")
+        )
+        progress.empty()
+        metrics = {m: scores(counts(mask, scene.change)) for m, mask in masks.items()}
+        mode = st.segmented_control(
+            "工作区",
+            ["模型对比", "变化复核", "地图更新与导出"],
+            default="模型对比",
+            label_visibility="collapsed",
+        )
+        if not mode or mode == "模型对比":
+            comparison(scene, masks, metrics, key, forest)
+            return
+        a, b = st.columns(2)
+        last_method, last_area = st.session_state.get("whu-settings", (METHODS[1], 12))
+        if "whu-method" not in st.session_state:
+            st.session_state["whu-method"] = last_method
+            st.session_state["whu-area"] = last_area
+        method = a.selectbox("变化来源", METHODS, key="whu-method")
+        threshold = b.number_input("最小变化面积 (m²)", 1, 10000, key="whu-area")
+        st.session_state["whu-settings"] = (method, threshold)
+        model_key = key if method == RF else ""
+        proposal = propose(scene.history, masks[method], threshold, 0.04, (number, method, model_key))
+        book = st.session_state.setdefault("whu-decisions", {})
+        decisions = book.setdefault(proposal.signature, {})
+        if mode == "变化复核":
+            review(scene, proposal, decisions)
+        else:
+            maps(scene, proposal, decisions, method, forest.label, threshold, metrics)
+    except (ImportError, OSError, ValueError, RuntimeError, BadZipFile) as error:
+        st.error(f"当前案例无法完整运行。{error}")
+        st.code(
+            "python -m pip install -r requirements-change.txt\npython -m scripts.whu\npython -m scripts.oem\npython -m scripts.fasterseg",
+            language="bash",
+        )

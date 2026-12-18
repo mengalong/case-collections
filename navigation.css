@@ -137,3 +137,9 @@
     .score-fill { height: .55rem; }
 }
 .score-fill.V4 { background: #8056ad; }
+.case-entry .case-pair { display: flex; width: 36%; flex: 0 0 36%; gap: 2px; overflow: hidden; }
+.case-entry .case-pair img { width: calc(50% - 1px); }
+.case-entry > div { flex: 1; }
+@media (max-width: 720px) {
+    .case-entry .case-pair { width: 100%; flex-basis: auto; }
+}

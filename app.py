@@ -79,6 +79,16 @@ def render_portal() -> None:
                     preview = f'<img src="{src}" alt="巴黎遥感影像">'
                 except OSError:
                     pass  # The entry remains usable while local samples are being prepared.
+        elif case.case_id == "building-change":
+            from case_core.whu import filename
+            images = [filename(f"{year}_92") for year in (2012, 2016)]
+            if all(p.is_file() for p in images):
+                try:
+                    pair = "".join(f'<img src="{preview_url(p, p.stat().st_mtime_ns)}" alt="{year} 年基督城">'
+                                   for year,p in zip((2012, 2016), images))
+                    preview = f'<span class="case-pair">{pair}</span>'
+                except OSError:
+                    pass
         cards.append(
             f'<a class="case-entry" href="{case_url(case)}" target="_self">'
             f'{preview}<div><h3>{escape(case.name)}</h3><p>{escape(case.description)}</p>'
@@ -89,11 +99,15 @@ def render_portal() -> None:
 
 def main() -> None:
     selected = st.query_params.get("case", "")
-    case = get_case(selected) if selected == "geoai" else None
-    training = case is not None and st.query_params.get("view") == "training"
+    case = get_case(selected) if selected in {item.case_id for item in list_cases()} else None
+    training = selected == "geoai" and st.query_params.get("view") == "training"
     render_header(case, training)
     if case is None:
         render_portal()
+    elif case.case_id == "building-change":
+        from case_core.change_ui import render_change_case
+
+        render_change_case()
     elif training:
         from case_core.forest_training_ui import render_forest_training
 
