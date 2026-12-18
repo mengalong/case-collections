@@ -81,3 +81,42 @@ def test_budget_groups_and_app(local, monkeypatch):
         a.query_params.update(admin=page)
         a.run()
         assert not a.exception and not a.error
+
+
+def test_demo_is_separate_and_drilldown_is_scoped(local):
+    from case_core.usage_ui import example_frame
+
+    assert llm.records() == []
+    df = example_frame()
+    task = df[df.kind == "批量辅助复核"].task.iloc[0]
+    a = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15)
+    a.query_params.update(admin="calls", task=task, demo="1")
+    a.run()
+    assert not a.exception and not a.error
+    assert set(a.dataframe[0].value["任务编号"]) == {task}
+    assert llm.records() == []
+
+
+def test_usage_partial_failures_and_price_snapshot(local, monkeypatch):
+    cfg = llm.config()
+    monkeypatch.setattr(
+        llm.requests,
+        "post",
+        lambda *a, **kw: fake({"prompt_tokens": 50, "completion_tokens": 20, "total_tokens": 70}),
+    )
+    args = llm.messages("地物识别", {}, "")
+    llm.ask(local, *args)
+    llm.save("config", dict(cfg, prices={"A": [4, 8, 2]}))
+    llm.ask(local, *args)
+    last, first = llm.records()
+    assert last["cost"] == pytest.approx(4 * first["cost"])
+    assert last["price"] != first["price"]
+    monkeypatch.setattr(
+        llm.requests,
+        "post",
+        lambda *a, **kw: SimpleNamespace(status_code=400, json=lambda: dict(usage={"prompt_tokens": 100})),
+    )
+    with pytest.raises(ValueError, match="400"):
+        llm.ask(local, *args)
+    row = llm.records()[0]
+    assert row["input"] == 100 and row["output"] is None and row["cost"] is None

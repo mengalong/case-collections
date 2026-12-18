@@ -192,15 +192,62 @@ def fmt(x, unit=""):
     return f"{x:,.2f}" + unit if unit else f"{int(x):,}"
 
 
+def example_frame():
+    """仅供页面预览，无任何数据库访问或网络调用。"""
+    today = date.fromisoformat(llm.now()[:10])
+    records = []
+    for days in range(14):
+        dt = today - timedelta(days=days)
+        for k, (owner, module, kind, count) in enumerate(
+            [
+                ("geoai", "地物分类", "分类结果解读", 1),
+                ("geoai", "算法优化实验室", "训练结果分析", 1),
+                ("building-change", "人工复核", "批量辅助复核", 2 + days % 4),
+                ("building-change", "建筑变化检测", "模型效果解读", 1),
+            ]
+        ):
+            for j in range(count):
+                i = 600 + (days * 239 + k * 817 + j * 233) % 3000
+                o = 200 + (days * 49 + j * 97 + k * 183) % 620
+                task = f"DEMO-{days:02}-{k}"
+                records.append(
+                    dict(
+                        case_id=owner,
+                        module=module,
+                        kind=kind,
+                        task=task,
+                        id=f"{task}-{j}",
+                        created=f"{dt.isoformat()}T{9+k:02}:{10+j}:00.000000+08:00",
+                        input=i,
+                        output=o,
+                        total=i + o,
+                        status="成功",
+                        cost=(i + 3 * o) / 1e6,
+                        provider="示例",
+                        model="示例视觉" if k == 2 else "示例文本",
+                        dataset="WHU-CD" if k > 1 else "OpenEarthMap",
+                        scene="WHU-092" if k > 1 else "paris_10",
+                        object_id=f"C{j+1:03}" if k == 2 else "",
+                        attempt=1,
+                        elapsed=round((i + o) / 1500, 3),
+                    )
+                )
+    return pd.DataFrame(records, columns=list(NAMES))
+
+
 def dashboard(detail=False):
-    df = frame()
-    st.subheader("调用明细" if detail else "用量与成本分析")
-    if st.button("刷新记录"):
+    a, b, c = st.columns([3, 1.2, 0.7], vertical_alignment="center")
+    a.subheader("调用明细" if detail else "用量与成本分析")
+    demo = b.toggle("预览示例数据", value=st.query_params.get("demo") == "1")
+    if c.button("刷新记录"):
         st.rerun()
-    if not detail:
+    df = example_frame() if demo else frame()
+    if demo:
+        st.warning("当前展示模拟调用，仅用于体验筛选和逐级查询，不计入账本或预算。")
+    elif not detail:
         budget_status(df, llm.config())
     if df.empty:
-        st.info("还没有调用记录。完成一次千帆连接测试或案例解读后，这里会按发起案例与任务自动统计。")
+        st.info("还没有调用记录。可打开右上角的「预览示例数据」，或在大模型配置中测试连接。")
         return
     df, previous = filters(df, detail)
     if df.empty:
@@ -243,7 +290,13 @@ def dashboard(detail=False):
             for col, k, u in zip(cols, titles, units):
                 old = prev.get(k)
                 diff = f"{vals[k]/old-1:+.1%}" if old and not pd.isna(old) and not pd.isna(vals[k]) else None
-                col.metric(k, fmt(vals[k], u), diff, delta_color="off")
+                col.metric(
+                    k + " Token" if k in ("输入", "输出") else k,
+                    fmt(vals[k], u),
+                    diff,
+                    delta_color="off",
+                    border=True,
+                )
         st.caption(
             f"环比上个等长周期 · 业务任务 {vals['任务数']} · 本地复用 {vals['本地复用']} · 用量不全 {vals['用量未知']} · 未计价 {vals['未计价']}。仅累加已知值。失败和重试逐笔记录，缓存不计入远程请求。"
         )
@@ -256,9 +309,17 @@ def dashboard(detail=False):
             .dt.start_time
         )
         series = trend.groupby("时间")[["input", "output", "cost"]].sum(min_count=1).rename(columns=NAMES)
+        series.index = series.index.strftime(
+            {"小时": "%m-%d %H时", "天": "%Y-%m-%d", "周": "%Y-%m-%d", "月": "%Y-%m"}[unit]
+        )
         a, b = st.columns([1.5, 1])
+        a.markdown("**输入与输出 Token**")
+        b.markdown("**预估费用（元）**")
         a.bar_chart(series[["输入", "输出"]], stack=True, height=210, color=["#106965", "#f0b354"])
-        b.line_chart(series[["预估费用（元）"]], height=210)
+        if series["预估费用（元）"].notna().any():
+            b.line_chart(series[["预估费用（元）"]], height=210)
+        else:
+            b.caption("未返回完整计量或未设置单价，请在预算与单价中配置。")
         by = st.radio("分组层级", ["案例", "功能模块", "任务类型", "任务实例", "模型"], horizontal=True)
         keys = ["case_id", "module", "kind", "task"]
         keys = (
@@ -274,17 +335,57 @@ def dashboard(detail=False):
             column_config={"预估费用（元）": st.column_config.NumberColumn(format="%.6f")},
         )
         if by != "任务实例":
-            grouped.index = grouped[[NAMES[k] for k in keys]].agg(" / ".join, axis=1)
-            st.bar_chart(
-                grouped[["输入", "输出"]].head(12),
-                horizontal=True,
-                stack=True,
-                height=max(140, min(len(grouped), 12) * 44),
+            import altair as alt
+
+            grouped["归属"] = grouped[[NAMES[k] for k in keys]].agg(" / ".join, axis=1)
+            plot = grouped.head(12)
+            if total:
+                left, right = st.columns([2, 1])
+                chart = (
+                    alt.Chart(
+                        plot.melt(
+                            id_vars=["归属"], value_vars=["输入", "输出"], var_name="方向", value_name="用量"
+                        )
+                    )
+                    .mark_bar()
+                    .encode(
+                        y=alt.Y("归属:N", sort="-x", axis=alt.Axis(labelLimit=320), title=None),
+                        x=alt.X("用量:Q", title="Token"),
+                        color=alt.Color("方向:N", scale=alt.Scale(range=["#116966", "#f0b354"])),
+                        tooltip=["归属", "方向", "用量"],
+                    )
+                    .properties(height=max(136, len(plot) * 35))
+                )
+                left.altair_chart(chart, width="stretch")
+                ring = (
+                    alt.Chart(grouped)
+                    .mark_arc(innerRadius=52, outerRadius=84)
+                    .encode(
+                        theta="总 Token:Q",
+                        color=alt.Color("归属:N", legend=None, scale=alt.Scale(scheme="tableau10")),
+                        tooltip=["归属", "总 Token", "占比 (%)"],
+                    )
+                    .properties(height=190)
+                )
+                right.altair_chart(ring, width="stretch")
+        top = group(df, ["case_id", "module", "kind"]).iloc[0]
+        if total:
+            st.info(
+                f"用量最高的任务为 {top['案例']} / {top['功能模块']} / {top['任务类型']}，占本次已知用量 {top['总 Token']/total:.1%}。"
             )
+        if (df.attempt > 1).any():
+            st.caption(f"有 {int((df.attempt>1).sum())} 次重试，建议检查超时和限流记录。")
         st.caption("点击上方筛选框可逐级查看。选择任务实例或使用下方链接检查每次尝试。")
-        tid = st.selectbox("查看指定任务的请求", df.task.unique().tolist())
+        labels = {
+            r.task: f"{llm.CASES[r.case_id]} / {r.module} / {r.kind} / {r.scene} · {r.task}"
+            for r in df.itertuples()
+        }
+        tid = st.selectbox("查看指定任务的请求", list(labels), format_func=labels.get)
+        if demo:
+            tid = tid + "&demo=1"
         st.markdown(f"[打开该任务的调用明细](?admin=calls&task={tid})")
-    export(df)
+    if not demo:
+        export(df)
 
 
 def pages():

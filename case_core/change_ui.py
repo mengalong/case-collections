@@ -182,11 +182,14 @@ def comparison(scene, masks, metrics, key, forest, extra, weights):
             "逐区表展示变化 F1。合并分数先累加各区命中、误报、漏检像素。六区按变化类型选取，不能代表整个官方测试集。"
         )
     with st.expander("识别过程与数据来源"):
+        from .change_process import render_process
+
+        render_process(scene, forest)
         st.write(
             "随机森林和 FasterSeg 分别识别两期影像，只在一期被认作建筑的像素记为变化。BIT 同时读取两期影像，按变化概率 ≥ 50% 判断。"
         )
         st.write(
-            "三者都不使用标注做预测。官方变化标注只用于上表评分，2016 年建筑标注只用来检查地图更新质量。复核和最小面积筛选不改变模型成绩。"
+            "三者都不使用标注做预测。官方变化标注用于对照和评分，2016 年建筑标注用于展示和检查地图更新质量。复核和最小面积筛选不改变模型成绩。"
         )
         st.write(
             "每幅图由四块 512 像素测试瓦片拼接。采用 2016 年标注网格 NZTM2000，双期影像原点相差约 5 厘米。视角、配准和屋顶边缘差异都可能造成假变化。"

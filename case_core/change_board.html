@@ -101,6 +101,7 @@ $('err').onchange=()=>{const v=data.errors[$('err').selectedIndex-1];if(!v)retur
 mode.onchange=focusBox.onchange=layout;$('opacity').oninput=$('cut').oninput=draw;
 $('plus').onclick=()=>zoom(2,point);$('minus').onclick=()=>zoom(.5,point);
 $('reset').onclick=()=>{z=1;x=y=0;point=null;lock=false;draw()};
+document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'退出全屏':'全屏';
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('main').requestFullscreen();
 layout()
 })().catch(()=>{$('info').textContent='影像加载失败，请重新选择样区'});
