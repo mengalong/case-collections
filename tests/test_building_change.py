@@ -140,13 +140,13 @@ def test_workflow_approve_reject_undo_save_and_reopen(monkeypatch, tmp_path):
     a.run()
     assert not a.exception and not a.error and len(a.dataframe[0].value) == 3
     a.segmented_control[0].set_value("变化复核").run()
-    a.selectbox[2].set_value("BIT").run()
+    a.selectbox(key="whu-method").set_value("BIT").run()
     a.button[0].click().run()
     a.button[1].click().run()
     a.button[2].click().run()
     a.segmented_control[0].set_value("模型对比").run()
     a.segmented_control[0].set_value("地图更新与导出").run()
-    assert a.selectbox[2].value == "BIT" and a.metric[0].value == "1 / 2"
+    assert a.selectbox(key="whu-method").value == "BIT" and a.metric[0].value == "1 / 2"
     a.checkbox[0].check().run()
     a.button[0].click().run()
     assert not a.exception and not a.error
@@ -209,3 +209,23 @@ def test_desktop_gis_outputs(tmp_path):
             assert len(src) == stats(files)[-1]["要素数"]
             assert src.crs.to_epsg() == 4326
     assert (tmp_path / "attributes.xlsx").exists() and (tmp_path / "review.csv").exists()
+
+
+def test_fusion_and_feedback_do_not_label_unconfirmed(tmp_path):
+    from case_core import change_feedback as lab
+
+    masks = dict(zip(models.METHODS, [np.array(x, bool) for x in [[1, 1, 1, 0], [1, 1, 0, 0], [1, 0, 0, 0]]]))
+    mix = lab.fusion(masks)
+    assert [int(m.sum()) for m in mix.values()] == [3, 1, 2, 2]
+    with pytest.raises(ValueError):
+        lab.fusion(masks, (0, 0, 0))
+    s = sample()
+    p = proposal(s)
+    decisions = {p.patches[0].code: maps.KEEP, p.patches[1].code: maps.REJECT}
+    tags = lab.labels(p, decisions)
+    assert np.array_equal(tags > 0, p.regions == p.patches[0].number)
+    assert (lab.labels(p, decisions, True) > 0).sum() > (tags > 0).sum()
+    f = lab.collect(s.number, p, decisions, "BIT", library=tmp_path)
+    assert lab.samples(tmp_path)[0]["文件"] == f.name
+    with pytest.raises(ValueError):
+        lab.train([f, f])

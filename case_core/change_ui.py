@@ -71,7 +71,7 @@ def metrics_table(metrics):
     )
 
 
-def comparison(scene, masks, metrics, key, forest):
+def comparison(scene, masks, metrics, key, forest, extra, weights):
     from .change_board import board
 
     st.iframe(board(scene, masks, metrics), alt="双期原图、建筑标注、官方变化与模型预测联动对照")
@@ -104,6 +104,13 @@ def comparison(scene, masks, metrics, key, forest):
         height=210,
         y_label="百分比",
     )
+    with st.expander("对比融合策略与附加模型"):
+        combined = {k: scores(counts(mask, scene.change)) for k, mask in extra.items()}
+        metrics_table({**metrics, **combined})
+        gallery([(k, direction(scene.new.image, mask, scene.history)) for k, mask in extra.items()])
+        st.caption(
+            f"当前融合比较使用全部三个基础模型，权重 {weights}。在人工复核中选择同名变化来源即可应用。"
+        )
     with st.expander("每个指标怎么算？用本区实际像素解释"):
         st.write(
             "查准率看报出的变化有多少是真的，召回率看实际变化找回了多少。F1 平衡二者，IoU 衡量两块范围重合程度。四项越高越好，分母为零时显示 —。"
@@ -305,7 +312,7 @@ def review(scene, proposal, decisions, base, draft, path, method):
         )
 
 
-def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, draft, path):
+def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, draft, path, weights):
     updated = proposal.apply(decisions) > 0
     before = scores(counts(scene.history, scene.reference))["iou"]
     after = scores(counts(updated, scene.reference))["iou"]
@@ -340,6 +347,7 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, d
         st.download_button("下载离线卷帘对照", html, f"WHU-{scene.number}-viewer.html", "text/html")
     files = export(scene, proposal, decisions, method, forest_label, threshold, metrics)
     report = json.loads(files["report.json"])
+    report["weights"] = weights
     report["edits"] = draft["edits"]
     report["events"] = draft["events"]
     from .map_updates import encode
@@ -473,37 +481,49 @@ def render_change_case():
         metrics = {m: scores(counts(mask, scene.change)) for m, mask in masks.items()}
         mode = st.segmented_control(
             "工作区",
-            ["模型对比", "变化复核", "地图更新与导出"],
+            ["模型对比", "变化复核", "地图更新与导出", "纠错反馈"],
             format_func=lambda k: {
                 "模型对比": "建筑变化检测",
                 "变化复核": "人工复核与修正",
                 "地图更新与导出": "地图更新与成果",
+                "纠错反馈": "纠错反馈",
             }[k],
             default="模型对比",
             label_visibility="collapsed",
         )
+        from .change_lab_ui import extras, feedback
+
+        extra, weights = extras(scene, masks)
         if not mode or mode == "模型对比":
-            comparison(scene, masks, metrics, key, forest)
+            comparison(scene, masks, metrics, key, forest, extra, weights)
             return
         a, b = st.columns(2)
         last_method, last_area = st.session_state.get("whu-settings", (METHODS[1], 12))
         if "whu-method" not in st.session_state:
             st.session_state["whu-method"] = last_method
             st.session_state["whu-area"] = last_area
-        method = a.selectbox("变化来源", METHODS, key="whu-method")
+        masks.update(extra)
+        metrics.update({k: scores(counts(v, scene.change)) for k, v in extra.items()})
+        if st.session_state["whu-method"] not in masks:
+            st.session_state["whu-method"] = METHODS[1]
+        method = a.selectbox("变化来源", list(masks), key="whu-method")
         threshold = b.number_input("最小变化面积 (m²)", 1, 10000, key="whu-area")
         st.session_state["whu-settings"] = (method, threshold)
-        model_key = key if method == RF else ""
+        model_key = key if method == RF or method in extra else ""
+        if method == "加权投票":
+            model_key = f"{key}-{weights}"
         proposal = propose(scene.history, masks[method], threshold, 0.04, (number, method, model_key))
         path = ROOT / "drafts" / (proposal.signature + ".json")
         draft = drafts.read(path)
         base = proposal
         proposal = drafts.materialize(base, draft)
         decisions = draft["decisions"]
-        if mode == "变化复核":
+        if mode == "纠错反馈":
+            feedback(scene, proposal, decisions, method)
+        elif mode == "变化复核":
             review(scene, proposal, decisions, base, draft, path, method)
         else:
-            maps(scene, proposal, decisions, method, forest.label, threshold, metrics, draft, path)
+            maps(scene, proposal, decisions, method, forest.label, threshold, metrics, draft, path, weights)
     except (ImportError, OSError, ValueError, RuntimeError, BadZipFile) as error:
         st.error(f"当前案例无法完整运行。{error}")
         st.code(

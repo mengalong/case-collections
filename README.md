@@ -156,3 +156,7 @@ conda run -n case python -m pytest -q
 ## 系统管理
 
 [配置百度千帆、管理提示词及查看用量](docs/llm.md)。未配置密钥时两案例仍可离线分析。
+
+## V2.0 至 V2.5
+
+[建筑变化工作区](http://127.0.0.1:8501/?case=building-change)支持八图联动、精度解读、多模型融合、人工修改与补绘、GIS 成果导出和反馈训练。[操作说明与实测结论](docs/building-change.md)包含复现命令。使用现有环境升级时重新安装 requirements-change.txt，已包含千帆配置及表格、GIS 导出依赖。[用量统计](http://127.0.0.1:8501/?admin=usage)按案例、模块、任务类型、实例及单次请求追踪输入和输出。
