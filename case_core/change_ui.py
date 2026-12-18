@@ -260,7 +260,12 @@ def review(scene, proposal, decisions, base, draft, path, method):
             paint(scene.new.image[area], (mask, GREEN if q.kind == ADD else RED)),
         ]
 
-    gallery(list(zip(["2012 · 蓝色为原有建筑", "2016 · 最新影像", f"{selection} · {p.kind}"], images(p))))
+    from .change_board import review_board
+
+    st.iframe(
+        review_board(scene, p, proposal.regions, box),
+        alt=f"{selection} 复核三图联动",
+    )
     note = st.text_input(
         "复核意见", key="opinion-" + token + selection, placeholder="例如右侧停车场被误圈，已修正"
     )

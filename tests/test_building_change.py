@@ -248,3 +248,24 @@ def test_feedback_excludes_whole_training_scene_and_is_repeatable(tmp_path, monk
     assert first["training"] == [92] and first["validation"] == [146]
     assert set(first["scenes"]) == {"146"}
     assert first["scenes"] == rerun()["scenes"]
+
+
+def test_review_board_aligns_candidate_without_disclosing_target_labels():
+    import base64
+    import cv2
+    from case_core.change_board import review_board
+
+    scene = sample()
+    p = proposal(scene)
+    for patch in p.patches:
+        box = (slice(3, 73), slice(5, 75))
+        html = review_board(scene, patch, p.regions, box)
+        data, _ = json.JSONDecoder().raw_decode(html.split("const data=", 1)[1])
+        assert data["review"] == dict(
+            x=5, y=3, span=70, code=patch.code, kind=patch.kind, add=patch.kind == maps.ADD
+        )
+        assert len(data["photos"]) == 2 and len(data["layers"]) == 2
+        for url, expected in zip(data["layers"], [scene.history, p.regions == patch.number]):
+            raw = base64.b64decode(url.split(",", 1)[1])
+            layer = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_GRAYSCALE)
+            assert np.array_equal(layer > 0, expected)

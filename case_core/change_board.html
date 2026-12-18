@@ -11,6 +11,9 @@ small,footer{font-size:12px;color:#516667;font-weight:400}
 footer{padding-top:8px;justify-content:space-between}#legend{display:flex;gap:12px;flex-wrap:wrap}
 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}main:fullscreen{overflow:auto;padding:14px}
 main:fullscreen section{max-width:calc((100vh - 164px)*2);margin:auto}
+section.review{grid-template-columns:repeat(3,minmax(0,1fr))}
+main:fullscreen section.review{max-width:calc((100vh - 156px)*3)}
+button:disabled{opacity:.45;cursor:default}
 section.focus{grid-template-columns:repeat(2,1fr);max-width:940px;margin:auto}
 @media(max-width:780px){section{grid-template-columns:repeat(2,1fr)}figcaption{font-size:12px}small{font-size:11px}}
 @media(prefers-color-scheme:dark){body,main,button,select{background:#101819;color:#e6f4f3}button:hover{background:#234}small,footer{color:#bacfce}}
@@ -18,13 +21,20 @@ section.focus{grid-template-columns:repeat(2,1fr);max-width:940px;margin:auto}
 <main><header><div class="group"><select id="mode" aria-label="对照方式"><option>变化方向</option><option>错分检查</option><option>模型一致性</option><option>官方原始变化标签</option><option>双期卷帘</option><option>双期闪烁</option></select>
 <select id="focus" aria-label="精细对比"><option>八图联动</option></select>
 <select id="err" aria-label="定位典型错误"><option>定位典型错误</option></select><label>叠加<input type="range" min="0" max="100" value="55" id="opacity"></label></div>
-<div class="group"><button id="minus" aria-label="缩小">−</button><span id="zoom">1×</span><button id="plus" aria-label="放大">＋</button><button id="reset">复位</button><button id="full">全屏</button></div></header>
+<div class="group"><button id="minus" aria-label="缩小">−</button><span id="zoom">1×</span><button id="plus" aria-label="放大">＋</button><button id="extent" hidden>全区</button><button id="reset">复位</button><button id="full">全屏</button></div></header>
 <header><div id="legend"></div><small id="tip">单击锁定位置 · 双击放大 · 拖动平移</small></header>
 <section></section><footer><span id="info">移动光标，同步查看各图对应位置</span><label id="slide" style="display:none">2012 / 2016<input type="range" id="cut" value="50"></label></footer></main>
 <script>
 const data=__DATA__, $=id=>document.getElementById(id),grid=document.querySelector('section');
 const mode=$('mode'),focusBox=$('focus'),colors=['','#38baff','#09dc93','#ff5748','#ffca32','#ad78ff'];
-data.models.forEach(n=>focusBox.add(new Option('精细 · '+n)));
+const review=data.review;
+if(review){
+ grid.classList.add('review');
+ for(const control of [mode,focusBox,$('err')])control.hidden=true;
+ $('extent').hidden=false;
+ $('reset').textContent='定位候选';
+}
+data.models?.forEach(n=>focusBox.add(new Option('精细 · '+n)));
 const load=async src=>{let img=new Image();img.src=src;await img.decode();return img};
 function canvas(n){let c=document.createElement('canvas');c.width=c.height=n;return c}
 (async()=>{
@@ -33,7 +43,8 @@ const layers=await Promise.all(data.layers.map(async u=>{
  let c=canvas(N).getContext('2d');c.drawImage(await load(u),0,0);
  let p=c.getImageData(0,0,N,N).data;return Uint8Array.from({length:N*N},(_,i)=>p[4*i]?1:0)
 }));
-const [old,now,truth,...models]=layers;
+const [old,second,truth,...models]=layers;
+const reference=review?null:second,candidate=review?second:null;
 let z=1,x=0,y=0,point=null,lock=false,drag=null,items=[],timer,blink=0;
 function overlay(fn){
  const ctx=canvas(N).getContext('2d'),im=ctx.createImageData(N,N),p=new Uint32Array(im.data.buffer);
@@ -41,13 +52,21 @@ function overlay(fn){
  for(let i=0;i<p.length;i++)p[i]=palette[fn(i)];
  ctx.putImageData(im,0,0);return ctx.canvas
 }
-const base=[null,null,overlay(i=>old[i]),overlay(i=>now[i])];
+const historyLayer=overlay(i=>old[i]);
+const base=review?null:[null,null,historyLayer,overlay(i=>reference[i])];
+function resetView(full=false){
+ x=review&&!full?review.x:0;
+ y=review&&!full?review.y:0;
+ z=review&&!full?N/review.span:1;
+ point=null;lock=false;drag=null;
+ draw()
+}
 function layout(){
  clearInterval(timer);grid.replaceChildren();items=[];
  const m=mode.selectedIndex,f=focusBox.selectedIndex,detail=f>0;
  grid.classList.toggle('focus',detail||m>=4);
  $('slide').style.display=m===4?'flex':'none';
- const legend=m===1?[[1,'当年建筑'],[5,'官方变化'],[2,'命中'],[3,'误报'],[4,'漏检']]:
+ const legend=review?[[1,'历史建筑'],[review.add?2:3,review.kind]]:m===1?[[1,'当年建筑'],[5,'官方变化'],[2,'命中'],[3,'误报'],[4,'漏检']]:
  m===2?[[1,'当年建筑'],[5,'官方变化'],[4,'1 票'],[2,'2 票'],[3,'3 票']]:
  m===3?[[1,'当年建筑'],[4,'官方 / 预测变化']]:[[1,'当年建筑'],[2,'新增'],[3,'拆除']];
  $('legend').innerHTML=legend.map(([i,s])=>'<span><i style="background:'+colors[i]+'"></i>'+s+'</span>').join('');
@@ -56,6 +75,14 @@ function layout(){
  let fig=document.createElement('figure'),cap=document.createElement('figcaption'),c=canvas(640);
  cap.textContent=name;let s=document.createElement('small');s.textContent=score;cap.append(s);fig.append(cap,c);grid.append(fig);
  items.push({c,img,layer,swipe});bind(c)
+ }
+ if(review){
+ add('2012 · 历史建筑',photos[0],historyLayer);
+ add('2016 · 最新影像',photos[1],null);
+ add(review.code+' · '+review.kind,photos[1],overlay(i=>candidate[i]?(review.add?2:3):0));
+ $('tip').textContent='三图联动 · 单击锁定，再点解锁 · 双击放大 · 拖动平移';
+ resetView();
+ return
  }
  if(m>=4){
  add(m===4?'双期卷帘':'双期闪烁',photos[1],null,'2012 / 2016',true);
@@ -74,7 +101,8 @@ function layout(){
 }
 function draw(){
  const size=N/z;x=Math.max(0,Math.min(N-size,x));y=Math.max(0,Math.min(N-size,y));
- $('zoom').textContent=z+'×';
+ $('zoom').textContent=Number(z.toFixed(2))+'×';
+ $('minus').disabled=z<=1;$('plus').disabled=z>=16;
  for(const {c,img,layer,swipe} of items){
  const ctx=c.getContext('2d'),d=c.width,show=a=>ctx.drawImage(a,x,y,size,size,0,0,d,d);
  show(img);if(layer){ctx.globalAlpha=$('opacity').value/100;show(layer);ctx.globalAlpha=1}
@@ -82,7 +110,13 @@ function draw(){
  if(point){let [a,b]=[(point[0]-x)*d/size,(point[1]-y)*d/size];ctx.beginPath();
  ctx.moveTo(a,0);ctx.lineTo(a,d);ctx.moveTo(0,b);ctx.lineTo(d,b);ctx.strokeStyle='#102729bf';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()}
  }
- if(point){let i=Math.floor(point[1])*N+Math.floor(point[0]);$('info').textContent=(lock?'已锁定 · ':'')+'2012 '+(old[i]?'有建筑':'无建筑')+'　2016 '+(now[i]?'有建筑':'无建筑')+'　官方'+(truth[i]?'有变化':'无变化')+'　报出变化的模型　'+(data.models.filter((_,k)=>models[k][i]).join('、')||'无')}
+ if(point){
+   const col=Math.floor(point[0]),row=Math.floor(point[1]),i=row*N+col;
+   const prefix=(lock?'已锁定 · ':'')+'2012 '+(old[i]?'有建筑':'无建筑');
+   $('info').textContent=review
+     ? prefix+'　'+(candidate[i]?'位于 '+review.code+' 范围内':'在 '+review.code+' 范围外')+'　行 '+row+' · 列 '+col
+     : prefix+'　2016 '+(reference[i]?'有建筑':'无建筑')+'　官方'+(truth[i]?'有变化':'无变化')+'　报出变化的模型　'+(data.models.filter((_,k)=>models[k][i]).join('、')||'无')
+ }
  else $('info').textContent='移动光标，同步查看各图对应位置'
 }
 function zoom(by,p){let [a,b]=p||[x+N/z/2,y+N/z/2];z=Math.min(16,Math.max(1,z*by));x=a-N/z/2;y=b-N/z/2;draw()}
@@ -95,12 +129,12 @@ function bind(c){
  c.onpointercancel=()=>drag=null;c.ondblclick=e=>{point=pos(e);lock=true;zoom(2,point)};
  c.onpointerleave=()=>{if(!lock&&!drag){point=null;draw()}}
 }
-data.errors.forEach(([s])=>$('err').add(new Option(s)));
+data.errors?.forEach(([s])=>$('err').add(new Option(s)));
 $('err').onchange=()=>{const v=data.errors[$('err').selectedIndex-1];if(!v)return;
  mode.selectedIndex=1;focusBox.selectedIndex=0;point=v.slice(1,3);lock=true;z=1;layout();zoom(2**Math.max(0,Math.floor(Math.log2(N/(v[3]*1.3)))),point);$('err').selectedIndex=0};
 mode.onchange=focusBox.onchange=layout;$('opacity').oninput=$('cut').oninput=draw;
 $('plus').onclick=()=>zoom(2,point);$('minus').onclick=()=>zoom(.5,point);
-$('reset').onclick=()=>{z=1;x=y=0;point=null;lock=false;draw()};
+$('reset').onclick=()=>resetView();$('extent').onclick=()=>resetView(true);
 document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'退出全屏':'全屏';
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('main').requestFullscreen();
 layout()
