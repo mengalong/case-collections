@@ -229,3 +229,22 @@ def test_fusion_and_feedback_do_not_label_unconfirmed(tmp_path):
     assert lab.samples(tmp_path)[0]["文件"] == f.name
     with pytest.raises(ValueError):
         lab.train([f, f])
+
+
+def test_feedback_excludes_whole_training_scene_and_is_repeatable(tmp_path, monkeypatch):
+    from case_core import change_feedback as lab
+
+    s = sample()
+    p = proposal(s)
+    f = lab.collect(92, p, {q.code: maps.KEEP for q in p.patches}, "BIT", library=tmp_path)
+    monkeypatch.setattr(lab, "SCENES", (92, 146))
+    monkeypatch.setattr(lab, "load_scene", lambda number: replace(s, number=number))
+
+    def rerun():
+        folder = lab.train([f], trees=8, root=tmp_path / "runs")
+        return json.loads((folder / "report.json").read_bytes())
+
+    first = rerun()
+    assert first["training"] == [92] and first["validation"] == [146]
+    assert set(first["scenes"]) == {"146"}
+    assert first["scenes"] == rerun()["scenes"]

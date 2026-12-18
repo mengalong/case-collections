@@ -130,7 +130,7 @@ def train(files, trees=24, weight=2.0, progress=lambda _: None, root=RUNS):
         if name == "加入反馈":
             w[sum(len(t) for _, t in prior) :] = weight
         models[name] = RandomForestClassifier(
-            n_estimators=trees, max_depth=14, min_samples_leaf=3, random_state=42, n_jobs=2
+            n_estimators=trees, max_depth=14, min_samples_leaf=3, random_state=42, n_jobs=1
         ).fit(x, y, sample_weight=w)
     totals = {k: np.zeros(3, np.int64) for k in models}
     rows = {}
