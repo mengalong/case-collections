@@ -152,3 +152,7 @@ conda run -n case python -m pytest -q
 - `case_core/oem_data.py` 固定样本划分，`scripts/oem.py` 下载和校验样本。
 
 `case_core.case_registry.invoke_case(case_id, capability, payload)` 是预留的跨案例入口，目前校验能力名并返回请求结构。新增案例时注册 `CaseDefinition` 并接入对应的页面即可。后续可在保持能力名稳定的前提下接入实际处理函数。
+
+## 系统管理
+
+[配置百度千帆、管理提示词及查看用量](docs/llm.md)。未配置密钥时两案例仍可离线分析。

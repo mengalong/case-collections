@@ -12,7 +12,6 @@ from PIL import Image
 from case_core.case_registry import CaseDefinition, get_case, list_cases
 from case_core.oem_data import DATA_DIR, VALIDATION_TILES, tile_files
 
-
 SITE_NAME = "AI工作实验台"
 TRAINING_TITLE = "算法优化实验室"
 
@@ -23,7 +22,10 @@ def case_url(case: CaseDefinition, **params: str) -> str:
 
 def render_header(case: CaseDefinition | None, training: bool) -> None:
     titles = [SITE_NAME]
-    if case:
+    admin = "admin" in st.query_params
+    if admin:
+        titles.append("系统管理")
+    elif case:
         titles.append(case.name)
     if training:
         titles.append(TRAINING_TITLE)
@@ -36,8 +38,16 @@ def render_header(case: CaseDefinition | None, training: bool) -> None:
     st.html(Path(__file__).with_name("navigation.css"))
 
     brand = f'<span class="lab-mark" aria-hidden="true"></span>{SITE_NAME}'
+    manage = '<a class="lab-action" href="?admin=settings" target="_self">系统管理</a>'
     if case is None:
-        st.html(f'<header class="lab-bar"><h1 class="lab-brand">{brand}</h1></header>')
+        title = (
+            f'<a class="lab-brand" href="./" target="_self">{brand}</a> / 系统管理'
+            if admin
+            else f'<h1 class="lab-brand">{brand}</h1>'
+        )
+        st.html(
+            f'<header class="lab-bar"><div style="display:flex;align-items:center;gap:14px">{title}</div>{"" if admin else manage}</header>'
+        )
         return
 
     # Only ancestors are links in the breadcrumb. Page actions sit outside it.
@@ -54,7 +64,7 @@ def render_header(case: CaseDefinition | None, training: bool) -> None:
     st.html(
         '<header class="lab-bar"><nav aria-label="面包屑导航"><ol>'
         f'{crumbs}<li aria-current="page"><h1>{escape(titles[-1])}</h1></li>'
-        f'</ol></nav>{action}</header>'
+        f'</ol></nav><div style="display:flex;gap:8px">{action}{manage}</div></header>'
     )
 
 
@@ -81,23 +91,32 @@ def render_portal() -> None:
                     pass  # The entry remains usable while local samples are being prepared.
         elif case.case_id == "building-change":
             from case_core.whu import filename
+
             images = [filename(f"{year}_92") for year in (2012, 2016)]
             if all(p.is_file() for p in images):
                 try:
-                    pair = "".join(f'<img src="{preview_url(p, p.stat().st_mtime_ns)}" alt="{year} 年基督城">'
-                                   for year,p in zip((2012, 2016), images))
+                    pair = "".join(
+                        f'<img src="{preview_url(p, p.stat().st_mtime_ns)}" alt="{year} 年基督城">'
+                        for year, p in zip((2012, 2016), images)
+                    )
                     preview = f'<span class="case-pair">{pair}</span>'
                 except OSError:
                     pass
         cards.append(
             f'<a class="case-entry" href="{case_url(case)}" target="_self">'
-            f'{preview}<div><h3>{escape(case.name)}</h3><p>{escape(case.description)}</p>'
+            f"{preview}<div><h3>{escape(case.name)}</h3><p>{escape(case.description)}</p>"
             '<span class="case-open">进入案例 <span aria-hidden="true">→</span></span></div></a>'
         )
     st.html('<section class="case-catalog"><h2>案例目录</h2>' + "".join(cards) + "</section>")
 
 
 def main() -> None:
+    if "admin" in st.query_params:
+        from case_core.llm_ui import admin
+
+        render_header(None, None)
+        admin()
+        return
     selected = st.query_params.get("case", "")
     case = get_case(selected) if selected in {item.case_id for item in list_cases()} else None
     training = selected == "geoai" and st.query_params.get("view") == "training"

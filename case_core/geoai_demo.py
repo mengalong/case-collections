@@ -236,8 +236,12 @@ def render_geoai_case() -> None:
                 comparing = len(outputs) > 1
                 if comparing:
                     _render_comparison(image, reference, outputs, scheme)
-                render_pixel_stats({model: result[0] for model, result in outputs.items()}, reference, valid, scheme,
+                summary = render_pixel_stats({model: result[0] for model, result in outputs.items()}, reference, valid, scheme,
                                    pixel_area, reference_only=scheme is not SYNTHETIC)
+                from .llm_ui import explain, Task
+                explain(Task("geoai","地物分类","分类结果解读",name,source),"地物识别",
+                        {"模型":list(outputs),"精度":summary,"数据集":name,"随机森林版本":version,
+                         "建筑像素":{k:int(((v[0]==scheme.building)&valid).sum()) for k,v in outputs.items()}},lambda:[image])
                 if comparing:
                     detail = st.radio("用于图层详情和复核的模型", list(reversed(outputs)), horizontal=True,
                                       key=f"geoai-results:{source}")

@@ -287,6 +287,9 @@ def _render_report(run):
              **_metrics(result["validation"])} for name, result in combined.items()]
     st.dataframe(pd.DataFrame(rows), hide_index=True, column_config={"策略": st.column_config.TextColumn(pinned=True)})
     st.caption("同一批验证图逐格核对后合并计分。边界 F1 按图取平均，允许偏差 2 个像素。推理时间不含读图与模型加载。")
+    from .llm_ui import explain, Task
+    explain(Task("geoai","算法优化实验室","训练结果分析","OpenEarthMap",obj=run.name),"训练分析",
+            {"结果":rows,"获选":best,"目标":metric,"训练图数":len(report["training_tiles"]),"策略":results[best].get("config",{}).get("strategies",[])})
     if "special_counts" in scores:
         st.markdown("#### 建筑专项指标")
         st.caption("前三列越低越好，小建筑召回率越高越好。分母为对应的参考像素数，缺少该类时显示横线。")

@@ -175,3 +175,4 @@ def render_pixel_stats(predictions, reference, valid, scheme, pixel_area, *, ref
     building_counts = {model: int(np.count_nonzero(valid & (labels == scheme.building)))
                        for model, labels in predictions.items()}
     _render_definitions(scheme, evaluations, reference_only, building_counts, int(valid.sum()), pixel_area)
+    return {model: {title: percent(result[k]) for title,k in ACCURACY_METRICS} for model,(_,result) in evaluations.items()}

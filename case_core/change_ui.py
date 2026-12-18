@@ -10,6 +10,7 @@ import pandas as pd
 from rasterio.io import MemoryFile
 import streamlit as st
 
+from .llm_ui import Task, explain
 from .change_models import RF, METHODS, counts, scores, forests, predictions
 from .geoai_metrics import percent
 from .map_updates import ADD, PENDING, KEEP, REJECT, propose, export, archive, save_version, versions
@@ -132,6 +133,9 @@ def comparison(scene, masks, metrics, key, forest):
             stack=False,
             y_label="平方米",
         )
+    explain(Task("building-change","建筑变化检测","模型效果解读","WHU-CD",f"WHU-{scene.number:03}"),"变化分析",
+        {"年份":"2012—2016","随机森林":forest.label,"变化像素指标":values,"每像素平方米":.04},
+        lambda:[scene.old.image,scene.new.image,*[direction(scene.new.image,masks[k],scene.history) for k in selection]])
     with st.expander("查看六个样区的合并成绩与逐区对比"):
         dst = ROOT / f"comparison-{key or 'paris'}.json"
         data = json.loads(dst.read_bytes()) if dst.is_file() else None
@@ -304,6 +308,7 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics):
     st.caption(
         "压缩包包含历史图、更新图、已通过的增删、完整复核记录、评估报告和带投影的建筑 GeoTIFF。GeoJSON 使用 WGS84。"
     )
+    explain(Task("building-change","地图更新","地图质量分析","WHU-CD",f"WHU-{scene.number:03}"),"地图质量",{"来源":method,"复核":decisions,"更新前IoU":before,"更新后IoU":after})
     history = versions(scene.number)
     if history:
         st.markdown("#### 本样区保存的版本")
