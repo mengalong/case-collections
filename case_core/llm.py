@@ -1,4 +1,4 @@
-"""千帆请求、模板及本地账本。只记录任务归属和计量元数据，不落盘对话或密钥。"""
+"""大模型请求、模板及本地账本。只记录任务归属和计量元数据，不落盘对话或密钥。"""
 
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -9,12 +9,19 @@ import os
 from pathlib import Path
 import sqlite3
 import time
+from urllib.parse import urlsplit
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 import requests
 
 DB = Path(__file__).resolve().parents[1] / ".local" / "llm" / "usage.sqlite3"
 URL = "https://qianfan.baidubce.com/v2/chat/completions"
+DEFAULT_PROVIDER = "百度千帆"
+PROVIDERS = {
+    DEFAULT_PROVIDER: URL,
+    "DeepSeek": "https://api.deepseek.com/chat/completions",
+    "自定义（OpenAI 兼容）": "",
+}
 CASES = {
     "geoai": "GeoAI遥感智能解译",
     "building-change": "城市建筑变化检测与地图更新",
@@ -31,6 +38,8 @@ PROMPTS = {
 }
 DEFAULTS = dict(
     enabled=False,
+    provider=DEFAULT_PROVIDER,
+    url=URL,
     text="",
     vision="",
     timeout=60,
@@ -55,7 +64,7 @@ class Task:
     dataset: str = ""
     scene: str = ""
     obj: str = ""
-    executor: str = "千帆对话"
+    executor: str = "模型对话"
 
     def __post_init__(self):
         if self.case not in CASES or not self.module.strip() or not self.kind.strip():
@@ -108,8 +117,8 @@ def config():
     return {**DEFAULTS, **next((v for _, v in history("config")), {})}
 
 
-def credential(value=None):
-    if value is None and os.getenv("QIANFAN_API_KEY"):
+def credential(value=None, *, account="qianfan"):
+    if account == "qianfan" and value is None and os.getenv("QIANFAN_API_KEY"):
         return os.environ["QIANFAN_API_KEY"].strip()
     try:
         import keyring
@@ -118,12 +127,128 @@ def credential(value=None):
             raise ValueError
         if value is not None:
             if value:
-                keyring.set_password("case-collections", "qianfan", value)
-            elif keyring.get_password("case-collections", "qianfan"):
-                keyring.delete_password("case-collections", "qianfan")
-        return keyring.get_password("case-collections", "qianfan")
+                keyring.set_password("case-collections", account, value)
+            elif keyring.get_password("case-collections", account):
+                keyring.delete_password("case-collections", account)
+        else:
+            return keyring.get_password("case-collections", account)
     except Exception:
-        raise ValueError("无法访问系统凭据库。请安装 keyring 或通过 QIANFAN_API_KEY 配置。") from None
+        raise ValueError("无法访问系统凭据库。请检查 keyring 和本机凭据库权限。") from None
+
+
+def destination(cfg):
+    """供应商和完整请求地址共同决定使用哪份凭据与单价。"""
+    url = cfg["url"]
+    try:
+        parsed = urlsplit(url)
+        if not parsed.hostname or parsed.port == 0:
+            raise ValueError
+    except ValueError:
+        raise ValueError("请填写完整的请求 URL，包含协议、域名和接口路径。") from None
+    if cfg["provider"] not in PROVIDERS:
+        raise ValueError("请选择模型提供方。")
+    local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
+    if parsed.scheme != "https" and not (local and parsed.scheme == "http"):
+        raise ValueError("远程接口必须使用 HTTPS。只有本机回环地址可以使用 HTTP。")
+    if (
+        parsed.username is not None
+        or any(c in url for c in "?#\\")
+        or any(c.isspace() or not c.isprintable() for c in url)
+    ):
+        raise ValueError("请求 URL 不能含账号、密码、空白、查询参数或片段。请将密钥填在 API Key 栏。")
+    return cfg["provider"], url
+
+
+def account_for(cfg):
+    target = destination(cfg)
+    if target == (DEFAULT_PROVIDER, URL):
+        return "qianfan"
+    return "endpoint-" + hashlib.sha256(repr(target).encode()).hexdigest()
+
+
+def price_key(cfg, model):
+    account = account_for(cfg)
+    return model if account == "qianfan" else account + ":" + model
+
+
+def saved_token(cfg):
+    account = account_for(cfg)
+    return credential() if account == "qianfan" else credential(account=account)
+
+
+def draft_token(cfg, entered):
+    account = account_for(cfg)
+    if not cfg["text"]:
+        raise ValueError("请填写文本模型 ID。")
+    if entered and account == "qianfan" and os.getenv("QIANFAN_API_KEY"):
+        raise ValueError("已通过环境变量配置千帆密钥，请留空 API Key，或先移除环境变量再更换。")
+    if (
+        not entered
+        and destination(cfg) != destination(config())
+        and not (account == "qianfan" and os.getenv("QIANFAN_API_KEY"))
+    ):
+        raise ValueError("提供方或地址已改变，请为新地址填写 API Key。")
+    token = entered or saved_token(cfg)
+    if not token or not token.isascii() or not token.isprintable() or " " in token:
+        raise ValueError("请填写有效的 API Key，不需要 Bearer 前缀。")
+    return token
+
+
+def fingerprint(cfg, token):
+    return hashlib.sha256((json.dumps(cfg, sort_keys=True) + token).encode()).hexdigest()
+
+
+def test_connection(cfg, entered):
+    """测试草稿只写调用账本。视觉验证使用生成的色块，绝不读取案例影像。"""
+    token = draft_token(cfg, entered)
+    trial = dict(cfg, enabled=True, images=True, retries=0, cache=False)
+    tid = uuid4().hex
+    results = []
+    for field, label in (("text", "文本"), ("vision", "视觉")):
+        if not cfg[field]:
+            continue
+        content = "请只回复 OK。"
+        if field == "vision":
+            import base64
+            from io import BytesIO
+            from PIL import Image
+
+            data = BytesIO()
+            Image.new("RGB", (128, 128), "blue").save(data, format="PNG")
+            uri = "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()
+            content = [
+                {"type": "text", "text": "只回答图片的颜色。"},
+                {"type": "image_url", "image_url": {"url": uri}},
+            ]
+        try:
+            _, row = _request(
+                trial,
+                token,
+                Task("system", "模型配置", "连接测试"),
+                label + "连接测试",
+                [{"role": "user", "content": content}],
+                tid=tid,
+            )
+        except ValueError as exc:
+            raise ValueError(label + "模型测试失败。" + str(exc)) from None
+        results.append(f"{label}模型 {row['elapsed']:.2f} 秒")
+    return fingerprint(cfg, token), " · ".join(results)
+
+
+def save_verified(cfg, entered, proof):
+    token = draft_token(cfg, entered)
+    if not proof or proof != fingerprint(cfg, token):
+        raise ValueError("配置或密钥有变化，请重新测试连接。")
+    account = account_for(cfg)
+    if entered:
+        previous = saved_token(cfg)
+        credential(entered, account=account)
+    try:
+        save("config", cfg)
+    except Exception:
+        if entered:
+            credential(previous or "", account=account)
+        raise ValueError("未能保存配置，请检查本机数据库权限。") from None
 
 
 def records():
@@ -170,22 +295,32 @@ def messages(role, context, question, dialog=(), images=()):
 
 def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False):
     cfg = config()
+    if not cfg["enabled"]:
+        raise ValueError("请先在系统管理中启用大模型。")
+    return _request(
+        cfg, saved_token(cfg), task, prompt, msgs, tid=tid, cache=cache, refresh=refresh, vision=vision
+    )
+
+
+def _request(cfg, token, task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False):
+    provider, url = destination(cfg)
     imgs = sum(len(m["content"]) - 1 for m in msgs if isinstance(m["content"], list))
     model = cfg["vision" if vision or imgs else "text"]
     if not cfg["enabled"] or not model:
-        raise ValueError("请先在系统管理中启用千帆并填写对应模型名称。")
+        raise ValueError("请先在系统管理中启用大模型并填写对应模型 ID。")
     if imgs and not cfg["images"]:
         raise ValueError("未授权发送影像。")
-    token = credential()
     if not token:
-        raise ValueError("尚未配置千帆 API Key。")
-    price = cfg["prices"].get(model)
+        raise ValueError("尚未配置 API Key。")
+    price = cfg["prices"].get(price_key(cfg, model))
     if any(cfg[k] for k in ("daily", "monthly", "per_task")) and not price:
         raise ValueError("已启用预算，请先设置该模型单价。")
     body = dict(
         model=model, messages=msgs, temperature=cfg["temperature"], max_tokens=cfg["limit"], stream=False
     )
-    key = hashlib.sha256((repr(task) + prompt + json.dumps(body, sort_keys=True)).encode()).hexdigest()
+    key = hashlib.sha256(
+        (repr((provider, url, task)) + prompt + json.dumps(body, sort_keys=True)).encode()
+    ).hexdigest()
     tid = tid or uuid4().hex
     local = cfg["cache"] and cache is not None and not refresh and key in cache
     for attempt in range(cfg["retries"] + 1):
@@ -200,7 +335,7 @@ def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False
             scene=task.scene,
             object_id=task.obj,
             executor=task.executor,
-            provider="百度千帆",
+            provider=provider,
             model=model,
             prompt=prompt,
             attempt=attempt + 1,
@@ -227,7 +362,7 @@ def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False
         else:
             try:
                 resp = requests.post(
-                    URL,
+                    url,
                     json=body,
                     headers={"Authorization": "Bearer " + token},
                     timeout=cfg["timeout"],
@@ -276,8 +411,8 @@ def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False
             reasoning=reasoning,
             cost=0.0 if local else cost(price, i, o, cached),
             elapsed=round(time.monotonic() - start, 3),
-            usage=json.dumps(usage),
-            request_id=rid if isinstance(rid, str) else None,
+            usage=json.dumps(usage) if token not in str(usage) else "{}",
+            request_id=rid if isinstance(rid, str) and token not in rid else None,
         )
         with db() as c:
             c.execute(
@@ -292,4 +427,13 @@ def ask(task, prompt, msgs, *, tid=None, cache=None, refresh=False, vision=False
             return answer, row
         if not retry:
             break
-    raise ValueError(f"千帆调用未完成（{status}），请核对模型名称、鉴权和权限。可在调用明细查看记录。")
+    hint = {
+        "HTTP 401": "请检查 API Key 是否有效。",
+        "HTTP 403": "请检查密钥是否有权调用该模型。",
+        "HTTP 404": "请检查完整请求 URL 和模型 ID。",
+        "HTTP 429": "请求受限，请检查额度或稍后重试。",
+        "超时": "请检查网络或调大超时时间。",
+        "连接失败": "请检查请求 URL、网络和证书。",
+        "返回异常": "接口没有返回有效回答，请确认支持 Chat Completions 格式。",
+    }.get(status, "请核对请求 URL、模型 ID 和调用参数。")
+    raise ValueError(f"{provider} 调用未完成（{status}）。{hint}")

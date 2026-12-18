@@ -94,13 +94,14 @@ def aid(scene, proposal, method, p, images):
         lookup = {q.code: q for q in proposal.patches}
         ids = st.multiselect("选择区域", list(lookup))
         st.caption(
-            f"向千帆发送 {3*len(ids)} 张局部图，最多 {len(ids)*(1+cfg['retries'])} 次请求。只生成建议，不会应用到地图。"
+            f"向 {cfg['provider']}（{cfg['url']}）发送 {3*len(ids)} 张局部图，最多 {len(ids)*(1+cfg['retries'])} 次请求。只生成建议，不会应用到地图。"
         )
         if ids:
             historical = [
                 r["cost"]
                 for r in llm.records()
-                if r["model"] == cfg["vision"]
+                if r["provider"] == cfg["provider"]
+                and r["model"] == cfg["vision"]
                 and r["images"] == 3
                 and r["status"] == "成功"
                 and r["cost"] is not None

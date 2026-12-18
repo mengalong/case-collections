@@ -94,18 +94,20 @@ def billing():
     st.caption(
         "每百万 Token 人民币单价，以执行时的价格快照计算。未定价显示未知。实际账单受优惠、阶梯和图片计价影响。"
     )
-    models = list(dict.fromkeys(filter(None, [cfg["text"], cfg["vision"], *cfg["prices"]])))
+    st.text(cfg["provider"] + " · " + cfg["url"])
+    models = list(dict.fromkeys(filter(None, [cfg["text"], cfg["vision"]])))
     if models:
         name = st.selectbox("模型", models)
-        with st.form("price:" + name):
-            price = cfg["prices"].get(name, [0.0, 0.0, 0.0])
+        price_id = llm.price_key(cfg, name)
+        with st.form("price:" + price_id):
+            price = cfg["prices"].get(price_id, [0.0, 0.0, 0.0])
             values = [
                 a.number_input(t, min_value=0.0, value=float(n), format="%.6f")
                 for a, t, n in zip(st.columns(3), ("输入", "输出", "前缀缓存输入"), price)
             ]
             st.caption("不区分缓存价格时填相同输入价。零代表免费。")
             if st.form_submit_button("保存单价"):
-                cfg["prices"][name] = values
+                cfg["prices"][price_id] = values
                 llm.save("config", cfg)
                 st.success("仅对之后的请求生效")
     else:
@@ -162,8 +164,8 @@ def filters(df, detail):
     owner = st.query_params.get("owner")
     path = []
     for col, k in zip(
-        [b, c, d, *st.columns(5)],
-        ["case_id", "module", "kind", "dataset", "scene", "model", "status", "task"],
+        [b, c, d, *st.columns(6)],
+        ["case_id", "module", "kind", "dataset", "scene", "provider", "model", "status", "task"],
     ):
         opts = [""] + sorted(set(df[k].dropna()) - {""})
         default = owner if k == "case_id" else st.query_params.get("task") if k == "task" and detail else None
@@ -261,6 +263,7 @@ def dashboard(detail=False):
             "kind",
             "scene",
             "object_id",
+            "provider",
             "model",
             "input",
             "output",
@@ -323,7 +326,9 @@ def dashboard(detail=False):
         by = st.radio("分组层级", ["案例", "功能模块", "任务类型", "任务实例", "模型"], horizontal=True)
         keys = ["case_id", "module", "kind", "task"]
         keys = (
-            ["model"] if by == "模型" else keys[: ["案例", "功能模块", "任务类型", "任务实例"].index(by) + 1]
+            ["provider", "model"]
+            if by == "模型"
+            else keys[: ["案例", "功能模块", "任务类型", "任务实例"].index(by) + 1]
         )
         grouped = group(df, keys)
         total = grouped["总 Token"].sum()
