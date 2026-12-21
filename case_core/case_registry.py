@@ -15,6 +15,14 @@ class CaseDefinition:
 
 CASES = (
     CaseDefinition(
+        case_id="land-change",
+        name="国土地类变化智能监测",
+        icon="🌿",
+        stage="工作台",
+        description="对照两期地表覆盖分类，统计转换面积并复核变化图斑。",
+        capabilities=("land-cover-change", "transition-matrix", "change-review"),
+    ),
+    CaseDefinition(
         case_id="geoai",
         name="GeoAI遥感智能解译",
         icon="🗺️",
