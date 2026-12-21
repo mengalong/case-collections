@@ -89,11 +89,7 @@ def render_portal() -> None:
                     preview = f'<img src="{src}" alt="巴黎遥感影像">'
                 except OSError:
                     pass  # The entry remains usable while local samples are being prepared.
-        elif case.case_id == "land-change":
-        from case_core.land_ui import render_land
-
-        render_land()
-    elif case.case_id == "building-change":
+        elif case.case_id == "building-change":
             from case_core.whu import filename
 
             images = [filename(f"{year}_92") for year in (2012, 2016)]
