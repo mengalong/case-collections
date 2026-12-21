@@ -553,6 +553,23 @@ def render_change_case():
         )
         key = right.selectbox("随机森林对照版本", list(options), format_func=lambda k: options[k].label)
         forest = options[key]
+        mode = st.segmented_control(
+            "工作区",
+            ["模型对比", "变化复核", "地图更新与导出", "纠错反馈", "双期数据接入"],
+            format_func=lambda k: {
+                "模型对比": "建筑变化检测",
+                "变化复核": "人工复核与修正",
+                "地图更新与导出": "地图更新与成果",
+                "纠错反馈": "纠错反馈",
+                "双期数据接入": "双期数据接入",
+            }[k],
+            default="模型对比",
+            label_visibility="collapsed",
+        )
+        if mode == "双期数据接入":
+            from .paired_ui import panel
+            panel()
+            return
         scene = load_scene(number)
         progress = st.empty()
         masks = predictions(
@@ -560,18 +577,6 @@ def render_change_case():
         )
         progress.empty()
         metrics = {m: scores(counts(mask, scene.change)) for m, mask in masks.items()}
-        mode = st.segmented_control(
-            "工作区",
-            ["模型对比", "变化复核", "地图更新与导出", "纠错反馈"],
-            format_func=lambda k: {
-                "模型对比": "建筑变化检测",
-                "变化复核": "人工复核与修正",
-                "地图更新与导出": "地图更新与成果",
-                "纠错反馈": "纠错反馈",
-            }[k],
-            default="模型对比",
-            label_visibility="collapsed",
-        )
         from .change_lab_ui import extras, feedback
 
         extra, weights = extras(scene, masks)
