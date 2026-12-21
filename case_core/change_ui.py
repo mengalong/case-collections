@@ -140,6 +140,23 @@ def comparison(scene, masks, metrics, key, forest, extra, weights):
     selection = st.multiselect("对比模型", list(masks), default=list(masks), key="compare-whu") or list(masks)
     values = {k: metrics[k] for k in selection}
     metrics_table(values)
+    from .directional_metrics import evaluate
+
+    with st.expander("按新增、拆除和稳定区域查看误差"):
+        directional = []
+        for name, mask in masks.items():
+            detail = evaluate(mask, scene.change, scene.history, scene.old.valid & scene.new.valid)
+            for direction_name in ("新增", "拆除"):
+                v = detail[direction_name]
+                directional.append({"模型": name, "方向": direction_name,
+                    "查准率": percent(v["precision"]), "召回率": percent(v["recall"]),
+                    "F1": percent(v["f1"]), "误报平方米": round(v["fp"] * .04, 2),
+                    "漏检平方米": round(v["fn"] * .04, 2)})
+            stable = detail["稳定区域"]
+            directional.append({"模型": name, "方向": "稳定区域", "误报平方米": round(stable["误报像素"] * .04, 2)})
+        st.dataframe(directional, hide_index=True)
+        st.caption("按历史建筑范围推断变化方向。稳定区域的误报面积已包含在新增和拆除误报中。")
+
     objective = st.radio("优先目标", ["综合表现", "少漏检", "少误报"], horizontal=True)
     field = {"综合表现": "f1", "少漏检": "fn", "少误报": "fp"}[objective]
     ranking = [k for k in selection if values[k][field] is not None]
@@ -398,6 +415,17 @@ def maps(scene, proposal, decisions, method, forest_label, threshold, metrics, d
         html = viewer(scene, updated)
         st.iframe(html, height=610)
         st.download_button("下载离线卷帘对照", html, f"WHU-{scene.number}-viewer.html", "text/html")
+    from .map_quality import assess
+
+    quality = assess(proposal, decisions)
+    with st.expander("地图质量检查", expanded=True):
+        if quality["面积核算一致"]:
+            st.success("增删面积与更新前后面积核算一致。")
+        else:
+            st.error("面积核算不一致，请检查更新结果。")
+        st.write(f"新增 {quality['新增平方米']:,.2f} m² · 移除 {quality['移除平方米']:,.2f} m² · 待处理 {quality['待处理区域']} 处")
+        st.caption("以下提醒用于辅助复核。空洞、边缘和小面积区域需要结合原图判断。")
+        st.dataframe(quality["候选检查"], hide_index=True)
     files = export(scene, proposal, decisions, method, forest_label, threshold, metrics)
     report = json.loads(files["report.json"])
     report["weights"] = weights

@@ -38,7 +38,7 @@ def test_building_change_drawer_via_app(tmp_path, monkeypatch):
     import numpy as np
     image = np.zeros((16, 16, 3), dtype=np.uint8)
     mask = np.zeros((16, 16), dtype=bool)
-    ras = SimpleNamespace(image=image)
+    ras = SimpleNamespace(image=image, valid=~mask)
     forest = SimpleNamespace(label="测试森林")
     monkeypatch.setattr(change_ui, "load_scene", lambda n: SimpleNamespace(
         number=n, old=ras, new=ras, history=mask, reference=mask, change=mask

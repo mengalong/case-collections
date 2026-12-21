@@ -189,6 +189,11 @@ def export(scene, proposal, decisions, method, forest, minimum, metrics):
         history_on_2016=scores(counts(scene.history, scene.reference)),
         updated_on_2016=scores(counts(updated > 0, scene.reference)),
     )
+    from .map_quality import assess
+
+    quality = assess(proposal, decisions)
+    report["map_quality"] = quality
+    files["quality.json"] = encode(quality)
     files["report.json"] = encode(report)
     with MemoryFile() as mem:
         with mem.open(
